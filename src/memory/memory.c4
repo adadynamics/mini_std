@@ -1,0 +1,62 @@
+use option::Option
+use result::Result
+
+#[cfg(os="linux")]
+use linux::memory::ProtectionFlag
+
+#[cfg(os="linux")]
+use linux::memory::MappingFlag
+
+#[cfg(os="linux")]
+use linux::memory::linux_mmap
+
+use memory::malloc::malloc
+use memory::malloc::free
+
+fn allocate<T>()->Option<T &>{
+    Result<void *,str> result = malloc(sizeof(T))
+
+    if result is .Ok(pointer){
+        return .Some(pointer)
+    }
+
+    return .None
+}
+
+
+
+fn deallocate<T>(T &base){
+    free(base)
+}
+
+
+fn allocate_array<T>(u64 size)->Option<T &>{
+    Result<void *,str> result = malloc(sizeof(T) * size)
+
+    if result is .Ok(pointer){
+        return .Some(pointer)
+    }
+
+    return .None
+}
+
+
+
+fn deallocate_array<T>(T &base){
+    free(base)
+}
+
+
+#[cfg(os="linux")]
+fn alloc_rwx<T>(u32 size)->Option<T &>{
+    //return linux_mmap(0,size * sizeof(T),ProtectionFlag::PROT_RWX,MappingFlag::MAP_ANONYMOUS | MappingFlag::MAP_PRIVATE,-1,0) as T *
+}
+
+
+
+#[cfg(os="windows")]
+fn alloc_rwx<T>(u32 size)->Option<T &>{
+
+}
+
+

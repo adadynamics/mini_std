@@ -1,0 +1,40 @@
+use option::Option
+use result::Result
+
+#[cfg(os="linux")]
+use linux::memory::linux_malloc
+
+#[cfg(os="linux")]
+use linux::memory::linux_free
+
+
+#[cfg(os="windows")]
+use windows::memory::windows_malloc
+
+#[cfg(os="windows")]
+use windows::memory::windows_free
+
+
+
+#[cfg(os="linux")]
+fn malloc(u64 size)->Result<void *,str>{
+    return linux_malloc(size)
+}
+
+#[cfg(os="windows")]
+fn malloc(u64 size)->Result<void *,str>{
+    return windows_malloc(size) 
+}
+
+#[cfg(os="linux")]
+fn free(void *pointer)->Result<i32,str>{
+    return linux_free(pointer)
+}
+
+#[cfg(os="windows")]
+fn free(void *pointer)->Result<i32,str>{
+    return windows_free(pointer)
+}
+
+
+

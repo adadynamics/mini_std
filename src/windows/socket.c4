@@ -1,0 +1,653 @@
+use result::Result
+
+
+#[cfg(os="windows")]
+enum AddressFamily{
+    AF_UNSPEC      = 0
+    AF_UNIX        = 1
+    AF_INET        = 2
+    AF_IMPLINK     = 3
+    AF_PUP         = 4
+    AF_CHAOS       = 5
+    AF_IPX         = 6
+    AF_NS          = 6
+    AF_ISO         = 7
+    AF_OSI         = 7
+    AF_ECMA        = 8
+    AF_DATAKIT     = 9
+    AF_CCITT       = 10
+    AF_SNA         = 11
+    AF_DECnet      = 12
+    AF_DLI         = 13
+    AF_LAT         = 14
+    AF_HYLINK      = 15
+    AF_APPLETALK   = 16
+    AF_NETBIOS     = 17
+    AF_VOICEVIEW   = 18
+    AF_FIREFOX     = 19
+    AF_UNKNOWN1    = 20
+    AF_BAN         = 21
+    AF_ATM         = 22
+    AF_INET6       = 23
+    AF_CLUSTER     = 24
+    AF_12844       = 25
+    AF_IRDA        = 26
+    AF_NETDES      = 28
+    AF_TCNPROCESS  = 29
+    AF_TCNMESSAGE  = 30
+    AF_ICLFXBM     = 31
+    AF_BTH         = 32
+    AF_LINK        = 33
+    AF_HYPERV      = 34
+    AF_MAX         = 35
+}
+
+#[cfg(os="windows")]
+enum ProtocolFamily{
+    PF_UNSPEC      = 0
+    PF_UNIX        = 1
+    PF_INET        = 2
+    PF_IMPLINK     = 3
+    PF_PUP         = 4
+    PF_CHAOS       = 5
+    PF_IPX         = 6
+    PF_NS          = 6
+    PF_ISO         = 7
+    PF_OSI         = 7
+    PF_ECMA        = 8
+    PF_DATAKIT     = 9
+    PF_CCITT       = 10
+    PF_SNA         = 11
+    PF_DECnet      = 12
+    PF_DLI         = 13
+    PF_LAT         = 14
+    PF_HYLINK      = 15
+    PF_APPLETALK   = 16
+    PF_VOICEVIEW   = 18
+    PF_FIREFOX     = 19
+    PF_UNKNOWN1    = 20
+    PF_BAN         = 21
+    PF_ATM         = 22
+    PF_INET6       = 23
+    PF_BTH         = 32
+    PF_MAX         = 35
+}
+
+
+#[cfg(os="windows")]
+enum SocketType{
+    SOCK_STREAM    = 1    // Sequenced, reliable, connection-based byte streams.
+    SOCK_DGRAM     = 2    // Connectionless, unreliable datagrams of fixed max length.
+    SOCK_RAW       = 3    // Raw protocol interface.
+    SOCK_RDM       = 4    // Reliably-delivered messages.
+    SOCK_SEQPACKET = 5    // Sequenced, reliable, connection-based datagrams.
+}
+
+
+
+#[cfg(os="windows")]
+struct Sockaddr{
+    u16 sa_family
+    char [14]sa_data
+}
+
+
+// Winsock ai_flags values (differ from glibc)
+#[cfg(os="windows")]
+enum AddrInfoFlags{
+    AI_PASSIVE                  = 0x00000001    // Socket address is intended for bind
+    AI_CANONNAME                = 0x00000002    // Request for canonical name
+    AI_NUMERICHOST              = 0x00000004    // Don't use name resolution
+    AI_NUMERICSERV              = 0x00000008    // Don't use name resolution for service
+    AI_ALL                      = 0x00000100    // Return IPv4 mapped and IPv6 addresses
+    AI_ADDRCONFIG               = 0x00000400    // Use host configuration to choose address type
+    AI_V4MAPPED                 = 0x00000800    // IPv4 mapped addresses are acceptable
+    AI_NON_AUTHORITATIVE        = 0x00004000
+    AI_SECURE                   = 0x00008000
+    AI_RETURN_PREFERRED_NAMES   = 0x00010000
+    AI_FQDN                     = 0x00020000
+    AI_FILESERVER               = 0x00040000
+}
+
+
+// Winsock layout: ai_addrlen is size_t, and ai_canonname comes BEFORE ai_addr
+#[cfg(os="windows")]
+struct Addrinfo{
+    i32 ai_flags
+    i32 ai_family
+    i32 ai_socktype
+    i32 ai_protocol
+    u64 ai_addrlen
+    char *ai_canonname
+    Sockaddr *ai_addr
+    Addrinfo *ai_next
+}
+
+#[cfg(os="windows")]
+impl Addrinfo{
+    #[static(true)]
+    fn zeroed()->Self{
+        return Self{
+            ai_flags     : 0,
+            ai_family    : 0,
+            ai_socktype  : 0,
+            ai_protocol  : 0,
+            ai_addrlen   : 0,
+            ai_addr      : null,
+            ai_canonname : null,
+            ai_next      : null
+        }
+    }
+}
+
+// Possible flags for name information (getnameinfo)
+#[cfg(os="windows")]
+enum NameInfoFlags{
+    NI_NOFQDN                   = 0x01    // Only return nodename portion for local hosts
+    NI_NUMERICHOST              = 0x02    // Return numeric form of the host's address
+    NI_NAMEREQD                 = 0x04    // Error if the host's name is not in DNS
+    NI_NUMERICSERV              = 0x08    // Return numeric form of the service
+    NI_DGRAM                    = 0x10    // Service is a datagram service
+}
+
+
+
+// Error values for getaddrinfo()
+
+// On Windows, getaddrinfo returns WSA error codes
+#[cfg(os="windows")]
+enum AddrInfoError{
+    EAI_BADFLAGS      = 10022    // WSAEINVAL
+    EAI_NONAME        = 11001    // WSAHOST_NOT_FOUND
+    EAI_AGAIN         = 11002    // WSATRY_AGAIN
+    EAI_FAIL          = 11003    // WSANO_RECOVERY
+    EAI_NODATA        = 11004    // WSANO_DATA
+    EAI_FAMILY        = 10047    // WSAEAFNOSUPPORT
+    EAI_SOCKTYPE      = 10044    // WSAESOCKTNOSUPPORT
+    EAI_SERVICE       = 10109    // WSATYPE_NOT_FOUND
+    EAI_MEMORY        = 8        // WSA_NOT_ENOUGH_MEMORY
+}
+
+
+#[cfg(os="windows")]
+enum IPProtocol{
+    IPPROTO_IP        = 0     // Dummy protocol for TCP
+    IPPROTO_ICMP      = 1     // Internet Control Message Protocol
+    IPPROTO_IGMP      = 2     // Internet Group Management Protocol
+    IPPROTO_TCP       = 6     // Transmission Control Protocol
+    IPPROTO_EGP       = 8     // Exterior Gateway Protocol
+    IPPROTO_PUP       = 12    // PARC Universal Packet Protocol
+    IPPROTO_UDP       = 17    // User Datagram Protocol
+    IPPROTO_IDP       = 22    // XNS IDP protocol
+    IPPROTO_RDP       = 27    // Reliable Data Protocol
+    IPPROTO_IPV6      = 41    // IPv6 header
+    IPPROTO_ROUTING   = 43    // IPv6 routing header
+    IPPROTO_FRAGMENT  = 44    // IPv6 fragmentation header
+    IPPROTO_ESP       = 50    // Encapsulating Security Payload (IPsec)
+    IPPROTO_AH        = 51    // Authentication Header (IPsec)
+    IPPROTO_ICMPV6    = 58    // ICMPv6
+    IPPROTO_NONE      = 59    // IPv6 no next header
+    IPPROTO_DSTOPTS   = 60    // IPv6 destination options
+    IPPROTO_PIM       = 103   // Protocol Independent Multicast
+    IPPROTO_L2TP      = 115   // Layer 2 Tunnelling Protocol
+    IPPROTO_SCTP      = 132   // Stream Control Transmission Protocol
+    IPPROTO_RAW       = 255   // Raw IP packets
+}
+
+#[cfg(os="windows")]
+struct InAddr{
+    u32 s_addr                  // 32-bit IPv4 address
+}
+
+#[cfg(os="windows")]
+struct SockaddrIn{
+    u16 sin_family             // Address family
+    u16 sin_port               // Port number (network byte order)
+    InAddr sin_addr            // IPv4 address
+    u8 [8]sin_zero             // Padding to match struct sockaddr size
+}
+
+
+// Host byte order: pass through htonl() before storing in InAddr.s_addr
+#[cfg(os="windows")]
+enum InAddrConstant{
+    INADDR_ANY              = 0x00000000    // Accept any incoming message
+    INADDR_BROADCAST        = 0xffffffff    // Send to all hosts
+    INADDR_NONE             = 0xffffffff    // Error return address
+    INADDR_LOOPBACK         = 0x7f000001    // 127.0.0.1
+}
+
+
+// SOL_SOCKET is 0xffff on Windows (it is 1 on Linux)
+#[cfg(os="windows")]
+enum SocketLevel {
+    SOL_SOCKET      = 0xffff    // Socket-level options
+
+    SOL_IP          = 0         // IPPROTO_IP layer
+    SOL_ICMP        = 1         // IPPROTO_ICMP layer
+    SOL_TCP         = 6         // IPPROTO_TCP layer
+    SOL_UDP         = 17        // IPPROTO_UDP layer
+    SOL_IPV6        = 41        // IPPROTO_IPV6 layer
+    SOL_RAW         = 255       // IPPROTO_RAW layer
+}
+
+
+// Winsock option values. Linux-only options (SO_REUSEPORT, SO_PRIORITY,
+// SO_BINDTODEVICE, SO_MARK, ...) do not exist on Windows and are removed.
+#[cfg(os="windows")]
+enum SocketOption {
+    // Boolean flags
+    SO_DEBUG        = 0x0001    // Enable debugging info recording
+    SO_ACCEPTCONN   = 0x0002    // Socket is listening (read-only)
+    SO_REUSEADDR    = 0x0004    // Allow reuse of local addresses
+    SO_KEEPALIVE    = 0x0008    // Enable periodic keep-alive transmissions
+    SO_DONTROUTE    = 0x0010    // Bypass standard routing
+    SO_BROADCAST    = 0x0020    // Allow transmission of broadcast messages
+    SO_USELOOPBACK  = 0x0040    // Bypass hardware when possible
+    SO_LINGER       = 0x0080    // Linger on close (struct linger)
+    SO_OOBINLINE    = 0x0100    // Place out-of-band data in-stream
+
+    // Buffers
+    SO_SNDBUF       = 0x1001    // Send buffer size
+    SO_RCVBUF       = 0x1002    // Receive buffer size
+    SO_SNDLOWAT     = 0x1003    // Send low-water mark
+    SO_RCVLOWAT     = 0x1004    // Receive low-water mark
+
+    // Timeouts (DWORD in milliseconds, NOT struct timeval)
+    SO_SNDTIMEO     = 0x1005    // Send timeout
+    SO_RCVTIMEO     = 0x1006    // Receive timeout
+
+    // Status queries
+    SO_ERROR        = 0x1007    // Fetch and clear pending socket error
+    SO_TYPE         = 0x1008    // Socket type
+
+    // Windows extensions
+    SO_UPDATE_ACCEPT_CONTEXT = 0x700B
+    SO_CONNECT_TIME          = 0x700C
+}
+
+
+type WORD      = u16
+type LPWSADATA = void *
+type SOCKET    = i64
+
+struct WSADATA {
+    WORD wVersion
+    WORD wHighVersion
+    u16 iMaxSockets
+    u16 iMaxUdpDg
+    void* lpVendorInfo
+    char[257] szDescription
+    char[129] szSystemStatus
+}
+
+const i32 SOCKET_ERROR   = -1
+const i32 WSAEWOULDBLOCK = 10035    // WSAGetLastError() value for "try again" on a non-blocking socket
+
+
+
+fn MAKEWORD(u8 low, u8 high)->WORD{
+    return (low as WORD) | ((high as WORD) << 8)
+}
+
+#[cfg(os="windows")]
+struct Pollfd{
+    SOCKET fd
+    i16 events
+    i16 revents
+}
+
+#[cfg(os="windows")]
+enum PollEvents{
+    POLLIN   = 0x0300   // POLLRDNORM | POLLRDBAND
+    POLLPRI  = 0x0400
+    POLLOUT  = 0x0010   // POLLWRNORM
+    POLLERR  = 0x0001   // revents only
+    POLLHUP  = 0x0002   // revents only
+    POLLNVAL = 0x0004   // revents only
+}
+
+
+// ioctlsocket commands (cmd is a 32-bit long on Windows)
+#[cfg(os="windows")]
+enum IoctlCommand{
+    FIONREAD    = 0x4004667F    // Bytes available to read (arg: u32 *)
+    FIONBIO     = 0x8004667E    // Non-blocking mode: arg 0 = blocking, nonzero = non-blocking
+    SIOCATMARK  = 0x40047307    // At out-of-band mark (arg: u32 *)
+}
+
+
+
+
+#[cfg(os="windows")]
+foreign "C"{
+    fn WSAStartup(WORD wVersionRequired,LPWSADATA lpWSAData)->i32
+
+    fn WSACleanup()->i32
+
+    fn socket(i32 domain,i32 socketType,i32 protocol)->SOCKET
+
+    fn bind(SOCKET fd,Sockaddr *addr,i32 addrlen)->i32
+
+    fn connect(SOCKET fd,Sockaddr *addr,i32 addrlen)->i32
+
+    fn listen(SOCKET fd,i32 backlog)->i32
+
+    fn accept(SOCKET fd,Sockaddr *addr,i32 *addrlen)->SOCKET
+
+    fn recv(SOCKET fd,void *buf,u64 buflen,i32 flags)->i64
+
+    fn send(SOCKET fd,void *buf,u64 buflen,i32 flags)->i64
+
+    fn recvfrom(SOCKET fd,void *buf,u64 buflen,i32 flags,Sockaddr *addr,i32 *addrlen)->i64
+
+    fn sendto(SOCKET fd,void *buf,u64 buflen,i32 flags,Sockaddr *addr,i32 addrlen)->i64
+
+    fn shutdown(SOCKET fd,i32 how)->i32
+
+    fn closesocket(SOCKET fd)->i32
+
+    fn getsockopt(SOCKET fd,i32 level,i32 optname,void *optval,i32 *optlen)->i32
+
+    fn setsockopt(SOCKET fd,i32 level,i32 optname,void *optval,i32 optlen)->i32
+
+    fn getsockname(SOCKET fd,Sockaddr *addr,i32 *addrlen)->i32
+
+    fn getpeername(SOCKET fd,Sockaddr *addr,i32 *addrlen)->i32
+
+    fn getaddrinfo(i8 *host,i8 *service,Addrinfo *hints,Addrinfo **result)->i32
+
+    fn freeaddrinfo(Addrinfo *result)->void
+
+    fn getnameinfo(Sockaddr *addr,i32 addrlen,i8 *host,i32 hostlen,i8 *service,i32 servicelen,i32 flags)->i32
+
+    fn htons(u16 number)->u16
+
+    fn htonl(u32 number)->u32
+
+    fn ntohs(u16 number)->u16
+
+    fn ntohl(u32 number)->u32
+
+    fn WSAPoll(Pollfd *fds,u32 nfds,i32 timeout)->i32
+
+    fn ioctlsocket(SOCKET fd,u32 cmd,u32 *argp)->i32
+
+    fn WSAGetLastError()->i32
+}
+
+
+
+#[cfg(os="windows")]
+fn windows_socket(i32 domain,i32 socketType,i32 protocol)->Result<SOCKET,str>{
+    i64 result = socket(domain,socketType,protocol)
+
+    if result < 0{
+        return .Err("Socket Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_bind(SOCKET fd,Sockaddr *addr,i32 addrlen)->Result<i32,str>{
+    i64 result = bind(fd,addr,addrlen)
+
+    if result < 0{
+        return .Err("Bind Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_connect(SOCKET fd,Sockaddr *addr,i32 addrlen)->Result<i32,str>{
+    i64 result = connect(fd,addr,addrlen)
+
+    if result < 0{
+        return .Err("Connect Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_listen(SOCKET fd,i32 backlog)->Result<i32,str>{
+    i64 result = listen(fd,backlog)
+
+    if result < 0{
+        return .Err("Listen Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_accept(SOCKET fd,Sockaddr *addr,i32 *addrlen)->Result<SOCKET,str>{
+    SOCKET result = accept(fd,addr,addrlen)
+
+    if result < 0{
+        if WSAGetLastError() == WSAEWOULDBLOCK{
+            return .Err("Would Block")
+        }
+
+        return .Err("Accept Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_accept4(SOCKET fd,Sockaddr *addr,i32 *addrlen,i32 flags)->Result<SOCKET,str>{
+    i64 result = accept(fd,addr,addrlen)
+
+    if result < 0{
+        return .Err("Accept4 Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_recv(SOCKET fd,void *buf,u64 buflen,i32 flags)->Result<i32,str>{
+    i64 result = recv(fd,buf,buflen,flags)
+
+
+    if result < 0{
+        if WSAGetLastError() == WSAEWOULDBLOCK{
+            return .Err("Would Block")
+        }
+
+        return .Err("Recv Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_send(SOCKET fd,void *buf,u64 buflen,i32 flags)->Result<i32,str>{
+    i64 result = send(fd,buf,buflen,flags)
+
+    if result < 0{
+        if WSAGetLastError() == WSAEWOULDBLOCK{
+            return .Err("Would Block")
+        }
+
+        str errorMessage// = strerror(errno::Errno())
+        return .Err("Send Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_recvfrom(SOCKET fd,void *buf,u64 buflen,i32 flags,Sockaddr *addr,i32 *addrlen)->Result<i32,str>{
+    i64 result = recvfrom(fd,buf,buflen,flags,addr,addrlen)
+
+    if result < 0{
+        return .Err("RecvFrom Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_sendto(SOCKET fd,void *buf,u64 buflen,i32 flags,Sockaddr *addr,i32 addrlen)->Result<i32,str>{
+    i64 result = sendto(fd,buf,buflen,flags,addr,addrlen)
+
+    if result < 0{
+        return .Err("Sendto Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_shutdown(SOCKET fd,i32 how)->Result<i32,str>{
+    i64 result = shutdown(fd,how)
+
+    if result < 0{
+        return .Err("Shutdown Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_closesocket(SOCKET fd)->Result<i32,str>{
+    i64 result = closesocket(fd)
+
+    if result < 0{
+        return .Err("Close Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_getsockopt(SOCKET fd,i32 level,i32 optname,void *optval,i32 *optlen)->Result<i32,str>{
+    i64 result = getsockopt(fd,level,optname,optval,optlen)
+
+    if result < 0{
+        return .Err("Getsockopt Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_setsockopt(SOCKET fd,i32 level,i32 optname,void *optval,i32 optlen)->Result<i32,str>{
+    i64 result = setsockopt(fd,level,optname,optval,optlen)
+
+    if result < 0{
+        return .Err("Setsockopt Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_getsockname(SOCKET fd,Sockaddr *addr,i32 *addrlen)->Result<i32,str>{
+    i64 result = getsockname(fd,addr,addrlen)
+
+    if result < 0{
+        return .Err("Getsockname Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_getpeername(SOCKET fd,Sockaddr *addr,i32 *addrlen)->Result<i32,str>{
+    i64 result = getpeername(fd,addr,addrlen)
+
+    if result < 0{
+        return .Err("Getpeername Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_getaddrinfo(i8 *host,i8 *service,Addrinfo *hints,Addrinfo **res)->Result<i32,str>{
+    i64 result = getaddrinfo(host,service,hints,res)
+
+    if result != 0{
+        return .Err("Getadrinfo Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_freeaddrinfo(Addrinfo *res)->Result<i32,str>{
+    freeaddrinfo(res)
+    return .Ok(0)
+}
+
+#[cfg(os="windows")]
+fn windows_getnameinfo(Sockaddr *addr,i32 addrlen,i8 *host,i32 hostlen,i8 *service,i32 servicelen,i32 flags)->Result<i32,str>{
+    i64 result = getnameinfo(addr,addrlen,host,hostlen,service,servicelen,flags)
+
+    if result < 0{
+        return .Err("Getnameinfo Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_htons(u16 number)->u16{
+    return htons(number)
+}
+
+#[cfg(os="windows")]
+fn windows_htonl(u32 number)->u32{
+    return htonl(number)
+}
+
+#[cfg(os="windows")]
+fn windows_ntohs(u16 number)->u16{
+    return ntohs(number)
+}
+
+#[cfg(os="windows")]
+fn windows_ntohl(u32 number)->u32{
+    return ntohl(number)
+}
+
+#[cfg(os="windows")]
+fn windows_poll(Pollfd *fds,u64 nfds,i32 timeout)->Result<i32,str>{
+    i32 result = WSAPoll(fds,nfds as u32,timeout)
+
+    if result == SOCKET_ERROR{
+        return .Err("WSAPoll Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="windows")]
+fn windows_ioctlsocket(SOCKET fd,u32 cmd,u32 *argp)->Result<i32,str>{
+    i32 result = ioctlsocket(fd,cmd,argp)
+
+    if result == SOCKET_ERROR{
+        return .Err("Ioctlsocket Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn windows_set_non_blocking(SOCKET fd,bool enable)->Result<i32,str>{
+    u32 mode = 0
+        
+    if enable{
+        mode = 1
+    }
+
+    return windows_ioctlsocket(fd,IoctlCommand::FIONBIO as u32,&mode)
+}
+
+

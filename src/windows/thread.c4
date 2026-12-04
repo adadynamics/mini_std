@@ -1,0 +1,78 @@
+use result::Result
+
+#[cfg(os="windows")]
+type HANDLE = void *
+
+
+#[cfg(os="windows")]
+type DWORD = u32
+
+
+#[cfg(os="windows")]
+type LPTHREAD_START_ROUTINE = void *
+
+
+#[cfg(os="windows")]
+const HANDLE INVALID_HANDLE_VALUE = -1 as void *
+
+
+#[cfg(os="windows")]
+foreign "C" {
+    fn CreateThread(void* lpThreadAttributes,u64 dwStackSize,LPTHREAD_START_ROUTINE lpStartAddress,void* lpParameter,DWORD dwCreationFlags,u32* lpThreadId)->HANDLE
+    fn GetExitCodeThread(HANDLE hThread,u32* lpExitCode)->bool
+    fn WaitForSingleObject(HANDLE hHandle,DWORD dwMilliseconds)->DWORD
+    fn CloseHandle(HANDLE hObject)->bool
+    fn ExitThread(DWORD dwExitCode)
+}
+
+#[cfg(os="windows")]
+fn WindowsCreateThread(void* threadAttributes,u64 stackSize,LPTHREAD_START_ROUTINE startAddress,void* parameter,DWORD creationFlags,u32* threadId)->Result<HANDLE,str>{
+    HANDLE handle = CreateThread(threadAttributes,stackSize,startAddress,parameter,creationFlags,threadId)
+
+    if handle == (0 as void*) || handle == INVALID_HANDLE_VALUE{
+        return .Err("CreateThread Failed")
+    }
+
+    return .Ok(handle)
+}
+
+#[cfg(os="windows")]
+fn WindowsGetExitCodeThread(HANDLE thread,u32* exitCode)->Result<bool,str>{
+    bool status = GetExitCodeThread(thread,exitCode)
+
+    if !status{
+        return .Err("GetExitCodeThread Failed")
+    }
+
+    return .Ok(true)
+}
+
+#[cfg(os="windows")]
+fn WindowsWaitForSingleObject(HANDLE handle,DWORD milliseconds)->Result<DWORD,str>{
+    DWORD result = WaitForSingleObject(handle,milliseconds)
+
+    if result == 4294967295{
+        return .Err("WaitForSingleObject Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn WindowsCloseHandle(HANDLE handle)->Result<bool,str>{
+    bool status = CloseHandle(handle)
+
+    if !status{
+        return .Err("CloseHandle Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsExitThread(DWORD exitCode)->Result<bool,str>{
+    ExitThread(exitCode)
+    return .Ok(true)
+}
+

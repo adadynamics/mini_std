@@ -1,0 +1,142 @@
+use option::Option
+use result::Result
+use memory::layout::Layout
+use memory::memory::allocate_array
+use memory::memory::deallocate_array
+
+struct BumpAllocator<T>{
+    u64 capacity
+    u64 offset
+    T &base
+}
+
+
+impl<T> BumpAllocator<T>{
+    #[static(true)]
+    #[must_use]
+    fn new(u64 capacity)->Option<Self>{
+        Option<T &> array = allocate_array<T>(capacity)
+
+        if array is .Some(base){
+            return .Some(
+                Self{
+                    capacity: capacity,
+                    offset: 0,
+                    base: base
+                }
+            )
+        }
+
+        return .None
+    }
+
+    fn has_error()->bool{
+        return !self.base
+    }
+
+    fn is_power_of_two(u64 value)->bool{
+        return value != 0 && ((value & (value - 1)) == 0)
+    }
+
+    fn checked_add(u64 &dst,u64 lhs,u64 rhs)->bool{
+        if lhs > (0xffffffffffffffffu64 - rhs){
+            return true
+        }
+
+        dst.deref_mut(lhs + rhs)
+
+        return false
+    }
+
+
+
+    fn align(u64 &dst,u64 value,u64 alignment)->u32{
+        if !self.is_power_of_two(alignment){
+            return false
+        }
+
+        u64 mask  = alignment - 1
+        u64 added = 0
+
+        if self.checked_add(&added,value,mask){
+            return false
+        }
+
+        dst.deref_mut(added & ~mask)
+
+        return true
+    }
+
+    fn reset(){
+        self.offset = 0
+    }
+
+
+    fn available_memory()->u64{
+        return self.capacity - self.offset
+    }
+
+    fn allocate_raw(Layout layout)->Option<u8 &>{
+        if self.has_error() or !layout.get_size(){
+            return .None
+        }
+
+        if !self.is_power_of_two(layout.get_alignment()){
+            return .None
+        }
+
+        u64 currentAddress = 0
+
+        if self.checked_add(&currentAddress,self.base as u64,self.offset){
+            return .None
+        }
+
+        u64 alignedAddress = 0
+
+        if !self.align(&alignedAddress,currentAddress,layout.get_alignment()){
+            return .None
+        }
+
+        if alignedAddress < self.base as u64{
+            return .None
+        }
+
+        u64 alignedOffset = alignedAddress - (self.base as u64)
+        u64 newOffset     = 0
+
+        if self.checked_add(&newOffset,alignedOffset,layout.get_size()){
+            return .None
+        }
+
+        if newOffset > self.capacity{
+            return .None
+        }
+
+        u8 &result  = ((self.base as u8 *) + alignedOffset) as u8 &
+        self.offset = newOffset
+
+        return .Some(result)
+    }
+
+
+    fn allocate(u64 size,u64 count,u64 alignment)->Option<u8 &>{
+        return self.allocate_raw(Layout::new(size * count,alignment))
+    }
+}
+
+
+
+//impl<T> Drop for BumpAllocator<T>{
+//    fn drop(){
+//        if !self.has_error(){
+//            deallocate_array<T>(self.base)
+//        }
+//
+//        self.capacity = 0
+//        self.offset   = 0
+//    }
+//}
+
+fn test(){
+    BumpAllocator<u8> bump
+}

@@ -1,0 +1,1155 @@
+use result::Result
+
+
+type uchar               = u8
+type int                 = i32
+type uint                = u32
+type long                = i64
+type ulong               = u64
+type size_t              = u64
+type ssize_t             = i64
+type intptr_t            = i64
+
+type pthread_t           = u64
+type clockid_t           = i32
+type pthread_spinlock_t  = i32
+
+// Opaque POSIX types
+type pthread_attr_t       = void
+type pthread_mutex_t      = void
+type pthread_mutexattr_t  = void
+type pthread_cond_t       = void
+type pthread_condattr_t   = void
+type pthread_rwlockattr_t = void
+type cpu_set_t            = void
+type sigset_t             = void
+
+struct Timespec{
+    i64 tv_sec
+    i64 tv_nsec
+}
+
+struct SchedParam{
+    int sched_priority
+}
+
+union Sigval{
+    int sival_int
+    void *sival_ptr
+}
+
+enum PthreadPshared{
+    PTHREAD_PROCESS_PRIVATE = 0
+    PTHREAD_PROCESS_SHARED  = 1
+}
+
+enum PthreadDetachState{
+    PTHREAD_CREATE_JOINABLE = 0
+    PTHREAD_CREATE_DETACHED = 1
+}
+
+enum PthreadInheritSched{
+    PTHREAD_INHERIT_SCHED  = 0
+    PTHREAD_EXPLICIT_SCHED = 1
+}
+
+enum PthreadScope{
+    PTHREAD_SCOPE_SYSTEM  = 0
+    PTHREAD_SCOPE_PROCESS = 1
+}
+
+enum PthreadCancelState{
+    PTHREAD_CANCEL_ENABLE  = 0
+    PTHREAD_CANCEL_DISABLE = 1
+}
+
+enum PthreadCancelType{
+    PTHREAD_CANCEL_DEFERRED     = 0
+    PTHREAD_CANCEL_ASYNCHRONOUS = 1
+}
+
+enum PthreadMutexType{
+    PTHREAD_MUTEX_NORMAL
+    PTHREAD_MUTEX_RECURSIVE
+    PTHREAD_MUTEX_ERRORCHECK
+    PTHREAD_MUTEX_DEFAULT
+}
+
+enum PthreadMutexRobustness{
+    PTHREAD_MUTEX_STALLED = 0
+    PTHREAD_MUTEX_ROBUST  = 1
+}
+
+enum PthreadMutexProtocol{
+    PTHREAD_PRIO_NONE
+    PTHREAD_PRIO_INHERIT
+    PTHREAD_PRIO_PROTECT
+}
+
+enum PthreadRwlockPreference{
+    PTHREAD_RWLOCK_PREFER_READER_NP
+    PTHREAD_RWLOCK_PREFER_WRITER_NP
+    PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP
+    PTHREAD_RWLOCK_DEFAULT_NP
+}
+
+enum PthreadSchedPolicy{
+    SCHED_OTHER
+    SCHED_FIFO
+    SCHED_RR
+    SCHED_BATCH
+    SCHED_IDLE
+    SCHED_DEADLINE
+}
+
+enum PthreadSigmaskHow{
+    SIG_BLOCK
+    SIG_UNBLOCK
+    SIG_SETMASK
+}
+
+enum PthreadOnce{
+    PTHREAD_ONCE_INIT = 0
+}
+
+enum PthreadBarrier{
+    PTHREAD_BARRIER_SERIAL_THREAD = -1
+}
+
+
+
+
+#[cfg(os="linux")]
+foreign "C"{
+    fn pthread_attr_init(pthread_attr_t *attr)->int
+    fn pthread_attr_destroy(pthread_attr_t *attr)->int
+    fn pthread_attr_getaffinity_np(pthread_attr_t *attr,size_t cpusetsize,cpu_set_t *cpuset)->int
+    fn pthread_attr_setaffinity_np(pthread_attr_t *attr,size_t cpusetsize,cpu_set_t *cpuset)->int
+    fn pthread_attr_getdetachstate(pthread_attr_t *attr,int *detachstate)->int
+    fn pthread_attr_setdetachstate(pthread_attr_t *attr,int detachstate)->int
+    fn pthread_attr_getguardsize(pthread_attr_t *attr,size_t *guardsize)->int
+    fn pthread_attr_setguardsize(pthread_attr_t *attr,size_t guardsize)->int
+    fn pthread_attr_getinheritsched(pthread_attr_t *attr,int *inheritsched)->int
+    fn pthread_attr_setinheritsched(pthread_attr_t *attr,int inheritsched)->int
+    fn pthread_attr_getschedparam(pthread_attr_t *attr,SchedParam *param)->int
+    fn pthread_attr_setschedparam(pthread_attr_t *attr,SchedParam *param)->int
+    fn pthread_attr_getschedpolicy(pthread_attr_t *attr,int *policy)->int
+    fn pthread_attr_setschedpolicy(pthread_attr_t *attr,int policy)->int
+    fn pthread_attr_getscope(pthread_attr_t *attr,int *scope)->int
+    fn pthread_attr_setscope(pthread_attr_t *attr,int scope)->int
+    fn pthread_attr_getsigmask_np(pthread_attr_t *attr,sigset_t *sigmask)->int
+    fn pthread_attr_setsigmask_np(pthread_attr_t *attr,sigset_t *sigmask)->int
+    fn pthread_attr_getstack(pthread_attr_t *attr,void **stackaddr,size_t *stacksize)->int
+    fn pthread_attr_setstack(pthread_attr_t *attr,void *stackaddr,size_t stacksize)->int
+    fn pthread_attr_getstacksize(pthread_attr_t *attr,size_t *stacksize)->int
+    fn pthread_attr_setstacksize(pthread_attr_t *attr,size_t stacksize)->int
+    fn pthread_create(pthread_t *thread,pthread_attr_t *attr,void * start_routine,void *arg)->int
+    fn pthread_join(pthread_t thread,void **retval)->int
+    fn pthread_tryjoin_np(pthread_t thread,void **retval)->int
+    fn pthread_timedjoin_np(pthread_t thread,void **retval,Timespec *abstime)->int
+    fn pthread_detach(pthread_t thread)->int
+    fn pthread_cancel(pthread_t thread)->int
+    fn pthread_kill(pthread_t thread,int sig)->int
+    fn pthread_self()->pthread_t
+    fn pthread_equal(pthread_t t1,pthread_t t2)->int
+    fn pthread_exit(void *retval)
+    fn pthread_testcancel()
+    fn pthread_getattr_np(pthread_t thread,pthread_attr_t *attr)->int
+    fn pthread_getattr_default_np(pthread_attr_t *attr)->int
+    fn pthread_setattr_default_np(pthread_attr_t *attr)->int
+    fn pthread_getcpuclockid(pthread_t thread,clockid_t *clockid)->int
+    fn pthread_getname_np(pthread_t thread,char *name,size_t size)->int
+    fn pthread_setname_np(pthread_t thread,char *name)->int
+    fn pthread_getconcurrency()->int
+    fn pthread_setconcurrency(int new_level)->int
+    fn pthread_getschedparam(pthread_t thread,int *policy,SchedParam *param)->int
+    fn pthread_setschedparam(pthread_t thread,int policy,SchedParam *param)->int
+    fn pthread_setschedprio(pthread_t thread,int prio)->int
+    fn pthread_getaffinity_np(pthread_t thread,size_t cpusetsize,cpu_set_t *cpuset)->int
+    fn pthread_setaffinity_np(pthread_t thread,size_t cpusetsize,cpu_set_t *cpuset)->int
+    fn pthread_setcancelstate(int state,int *oldstate)->int
+    fn pthread_setcanceltype(int _type,int *oldtype)->int
+    fn pthread_sigmask(int how,sigset_t *set,sigset_t *oldset)->int
+    fn pthread_mutexattr_getpshared(pthread_mutexattr_t *attr,int *pshared)->int
+    fn pthread_mutexattr_setpshared(pthread_mutexattr_t *attr,int pshared)->int
+    fn pthread_mutexattr_getrobust(pthread_mutexattr_t *attr,int *robustness)->int
+    fn pthread_mutexattr_setrobust(pthread_mutexattr_t *attr,int robustness)->int
+    fn pthread_mutex_consistent(pthread_mutex_t *mutex)->int
+    fn pthread_rwlockattr_getkind_np(pthread_rwlockattr_t *attr,int *pref)->int
+    fn pthread_rwlockattr_setkind_np(pthread_rwlockattr_t *attr,int pref)->int
+    fn pthread_mutex_init(pthread_mutex_t *mutex,pthread_mutexattr_t *attr)->int
+    fn pthread_mutex_destroy(pthread_mutex_t *mutex)->int
+    fn pthread_mutex_lock(pthread_mutex_t *mutex)->int
+    fn pthread_mutex_trylock(pthread_mutex_t *mutex)->int
+    fn pthread_mutex_timedlock(pthread_mutex_t *mutex,Timespec *abstime)->int
+    fn pthread_mutex_unlock(pthread_mutex_t *mutex)->int
+    fn pthread_cond_init(pthread_cond_t *cond,pthread_condattr_t *attr)->int
+    fn pthread_cond_destroy(pthread_cond_t *cond)->int
+    fn pthread_cond_wait(pthread_cond_t *cond,pthread_mutex_t *mutex)->int
+    fn pthread_cond_timedwait(pthread_cond_t *cond,pthread_mutex_t *mutex,Timespec *abstime)->int
+    fn pthread_cond_signal(pthread_cond_t *cond)->int
+    fn pthread_cond_broadcast(pthread_cond_t *cond)->int
+    fn pthread_spin_init(pthread_spinlock_t *lock,int pshared)->int
+    fn pthread_spin_destroy(pthread_spinlock_t *lock)->int
+    fn pthread_spin_lock(pthread_spinlock_t *lock)->int
+    fn pthread_spin_trylock(pthread_spinlock_t *lock)->int
+    fn pthread_spin_unlock(pthread_spinlock_t *lock)->int
+    //fn pthread_sigqueue(pthread_t thread,int sig,Sigval value)->int
+}
+
+
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_init(pthread_attr_t *attr)->Result<i32,str>{
+    i64 result = pthread_attr_init(attr)
+
+    if result < 0{
+        return .Err("PthreadAttrInit Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_destroy(pthread_attr_t *attr)->Result<i32,str>{
+    i64 result = pthread_attr_destroy(attr)
+
+    if result < 0{
+        return .Err("PthreadAttrDestroy Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_getaffinity_np(pthread_attr_t *attr,size_t cpusetsize,cpu_set_t *cpuset)->Result<i32,str>{
+    i64 result = pthread_attr_getaffinity_np(attr,cpusetsize,cpuset)
+
+    if result < 0{
+        return .Err("PthreadAttrGetaffinityNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_setaffinity_np(pthread_attr_t *attr,size_t cpusetsize,cpu_set_t *cpuset)->Result<i32,str>{
+    i64 result = pthread_attr_setaffinity_np(attr,cpusetsize,cpuset)
+
+    if result < 0{
+        return .Err("PthreadAttrSetaffinityNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_getdetachstate(pthread_attr_t *attr,int *detachstate)->Result<i32,str>{
+    i64 result = pthread_attr_getdetachstate(attr,detachstate)
+
+    if result < 0{
+        return .Err("PthreadAttrGetdetachstate Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_setdetachstate(pthread_attr_t *attr,int detachstate)->Result<i32,str>{
+    i64 result = pthread_attr_setdetachstate(attr,detachstate)
+
+    if result < 0{
+        return .Err("PthreadAttrSetdetachstate Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_getguardsize(pthread_attr_t *attr,size_t *guardsize)->Result<i32,str>{
+    i64 result = pthread_attr_getguardsize(attr,guardsize)
+
+    if result < 0{
+        return .Err("PthreadAttrGetguardsize Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_setguardsize(pthread_attr_t *attr,size_t guardsize)->Result<i32,str>{
+    i64 result = pthread_attr_setguardsize(attr,guardsize)
+
+    if result < 0{
+        return .Err("PthreadAttrSetguardsize Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_getinheritsched(pthread_attr_t *attr,int *inheritsched)->Result<i32,str>{
+    i64 result = pthread_attr_getinheritsched(attr,inheritsched)
+
+    if result < 0{
+        return .Err("PthreadAttrGetinheritsched Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_setinheritsched(pthread_attr_t *attr,int inheritsched)->Result<i32,str>{
+    i64 result = pthread_attr_setinheritsched(attr,inheritsched)
+
+    if result < 0{
+        return .Err("PthreadAttrSetinheritsched Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_getschedparam(pthread_attr_t *attr,SchedParam *param)->Result<i32,str>{
+    i64 result = pthread_attr_getschedparam(attr,param)
+
+    if result < 0{
+        return .Err("PthreadAttrGetschedparam Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_setschedparam(pthread_attr_t *attr,SchedParam *param)->Result<i32,str>{
+    i64 result = pthread_attr_setschedparam(attr,param)
+
+    if result < 0{
+        return .Err("PthreadAttrSetschedparam Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_getschedpolicy(pthread_attr_t *attr,int *policy)->Result<i32,str>{
+    i64 result = pthread_attr_getschedpolicy(attr,policy)
+
+    if result < 0{
+        return .Err("PthreadAttrGetschedpolicy Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_setschedpolicy(pthread_attr_t *attr,int policy)->Result<i32,str>{
+    i64 result = pthread_attr_setschedpolicy(attr,policy)
+
+    if result < 0{
+        return .Err("PthreadAttrSetschedpolicy Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_getscope(pthread_attr_t *attr,int *scope)->Result<i32,str>{
+    i64 result = pthread_attr_getscope(attr,scope)
+
+    if result < 0{
+        return .Err("PthreadAttrGetscope Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_setscope(pthread_attr_t *attr,int scope)->Result<i32,str>{
+    i64 result = pthread_attr_setscope(attr,scope)
+
+    if result < 0{
+        return .Err("PthreadAttrSetscope Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_getsigmask_np(pthread_attr_t *attr,sigset_t *sigmask)->Result<i32,str>{
+    i64 result = pthread_attr_getsigmask_np(attr,sigmask)
+
+    if result < 0{
+        return .Err("PthreadAttrGetsigmaskNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_setsigmask_np(pthread_attr_t *attr,sigset_t *sigmask)->Result<i32,str>{
+    i64 result = pthread_attr_setsigmask_np(attr,sigmask)
+
+    if result < 0{
+        return .Err("PthreadAttrSetsigmaskNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_getstack(pthread_attr_t *attr,void **stackaddr,size_t *stacksize)->Result<i32,str>{
+    i64 result = pthread_attr_getstack(attr,stackaddr,stacksize)
+
+    if result < 0{
+        return .Err("PthreadAttrGetstack Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_setstack(pthread_attr_t *attr,void *stackaddr,size_t stacksize)->Result<i32,str>{
+    i64 result = pthread_attr_setstack(attr,stackaddr,stacksize)
+
+    if result < 0{
+        return .Err("PthreadAttrSetstack Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_getstacksize(pthread_attr_t *attr,size_t *stacksize)->Result<i32,str>{
+    i64 result = pthread_attr_getstacksize(attr,stacksize)
+
+    if result < 0{
+        return .Err("PthreadAttrGetstacksize Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_attr_setstacksize(pthread_attr_t *attr,size_t stacksize)->Result<i32,str>{
+    i64 result = pthread_attr_setstacksize(attr,stacksize)
+
+    if result < 0{
+        return .Err("PthreadAttrSetstacksize Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_create(pthread_t *thread,pthread_attr_t *attr,void * start_routine,void *arg)->Result<i32,str>{
+    i64 result = pthread_create(thread,attr,start_routine,arg)
+
+    if result < 0{
+        return .Err("PthreadCreate Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_join(pthread_t thread,void **retval)->Result<i32,str>{
+    i64 result = pthread_join(thread,retval)
+
+    if result < 0{
+        return .Err("PthreadJoin Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_tryjoin_np(pthread_t thread,void **retval)->Result<i32,str>{
+    i64 result = pthread_tryjoin_np(thread,retval)
+
+    if result < 0{
+        return .Err("PthreadTryjoinNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_timedjoin_np(pthread_t thread,void **retval,Timespec *abstime)->Result<i32,str>{
+    i64 result = pthread_timedjoin_np(thread,retval,abstime)
+
+    if result < 0{
+        return .Err("PthreadTimedjoinNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_detach(pthread_t thread)->Result<i32,str>{
+    i64 result = pthread_detach(thread)
+
+    if result < 0{
+        return .Err("PthreadDetach Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_cancel(pthread_t thread)->Result<i32,str>{
+    i64 result = pthread_cancel(thread)
+
+    if result < 0{
+        return .Err("PthreadCancel Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_kill(pthread_t thread,int sig)->Result<i32,str>{
+    i64 result = pthread_kill(thread,sig)
+
+    if result < 0{
+        return .Err("PthreadKill Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_self()->Result<pthread_t,str>{
+    pthread_t result = pthread_self()
+
+    return Result::<pthread_t,str>::Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_equal(pthread_t t1,pthread_t t2)->Result<i32,str>{
+    i64 result = pthread_equal(t1,t2)
+
+    if result < 0{
+        return .Err("PthreadEqual Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_exit(void *retval)->Result<i32,str>{
+    pthread_exit(retval)
+
+    return .Ok(0)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_testcancel(){
+    pthread_testcancel()
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_getattr_np(pthread_t thread,pthread_attr_t *attr)->Result<i32,str>{
+    i64 result = pthread_getattr_np(thread,attr)
+
+    if result < 0{
+        return .Err("PthreadGetattrNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_getattr_default_np(pthread_attr_t *attr)->Result<i32,str>{
+    i64 result = pthread_getattr_default_np(attr)
+
+    if result < 0{
+        return .Err("PthreadGetattrDefaultNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_setattr_default_np(pthread_attr_t *attr)->Result<i32,str>{
+    i64 result = pthread_setattr_default_np(attr)
+
+    if result < 0{
+        return .Err("PthreadSetattrDefaultNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_getcpuclockid(pthread_t thread,clockid_t *clockid)->Result<i32,str>{
+    i64 result = pthread_getcpuclockid(thread,clockid)
+
+    if result < 0{
+        return .Err("PthreadGetcpuclockid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_getname_np(pthread_t thread,char *name,size_t size)->Result<i32,str>{
+    i64 result = pthread_getname_np(thread,name,size)
+
+    if result < 0{
+        return .Err("PthreadGetnameNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_setname_np(pthread_t thread,char *name)->Result<i32,str>{
+    i64 result = pthread_setname_np(thread,name)
+
+    if result < 0{
+        return .Err("PthreadSetnameNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_getconcurrency()->Result<i32,str>{
+    i64 result = pthread_getconcurrency()
+
+    if result < 0{
+        return .Err("PthreadGetconcurrency Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_setconcurrency(int new_level)->Result<i32,str>{
+    i64 result = pthread_setconcurrency(new_level)
+
+    if result < 0{
+        return .Err("PthreadSetconcurrency Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_getschedparam(pthread_t thread,int *policy,SchedParam *param)->Result<i32,str>{
+    i64 result = pthread_getschedparam(thread,policy,param)
+
+    if result < 0{
+        return .Err("PthreadGetschedparam Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_setschedparam(pthread_t thread,int policy,SchedParam *param)->Result<i32,str>{
+    i64 result = pthread_setschedparam(thread,policy,param)
+
+    if result < 0{
+        return .Err("PthreadSetschedparam Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_setschedprio(pthread_t thread,int prio)->Result<i32,str>{
+    i64 result = pthread_setschedprio(thread,prio)
+
+    if result < 0{
+        return .Err("PthreadSetschedprio Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_getaffinity_np(pthread_t thread,size_t cpusetsize,cpu_set_t *cpuset)->Result<i32,str>{
+    i64 result = pthread_getaffinity_np(thread,cpusetsize,cpuset)
+
+    if result < 0{
+        return .Err("PthreadGetaffinityNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_setaffinity_np(pthread_t thread,size_t cpusetsize,cpu_set_t *cpuset)->Result<i32,str>{
+    i64 result = pthread_setaffinity_np(thread,cpusetsize,cpuset)
+
+    if result < 0{
+        return .Err("PthreadSetaffinityNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_setcancelstate(int state,int *oldstate)->Result<i32,str>{
+    i64 result = pthread_setcancelstate(state,oldstate)
+
+    if result < 0{
+        return .Err("PthreadSetcancelstate Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_setcanceltype(int _type,int *oldtype)->Result<i32,str>{
+    i64 result = pthread_setcanceltype(_type,oldtype)
+
+    if result < 0{
+        return .Err("PthreadSetcanceltype Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_sigmask(int how,sigset_t *set,sigset_t *oldset)->Result<i32,str>{
+    i64 result = pthread_sigmask(how,set,oldset)
+
+    if result < 0{
+        return .Err("PthreadSigmask Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutexattr_getpshared(pthread_mutexattr_t *attr,int *pshared)->Result<i32,str>{
+    i64 result = pthread_mutexattr_getpshared(attr,pshared)
+
+    if result < 0{
+        return .Err("PthreadMutexattrGetpshared Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutexattr_setpshared(pthread_mutexattr_t *attr,int pshared)->Result<i32,str>{
+    i64 result = pthread_mutexattr_setpshared(attr,pshared)
+
+    if result < 0{
+        return .Err("PthreadMutexattrSetpshared Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutexattr_getrobust(pthread_mutexattr_t *attr,int *robustness)->Result<i32,str>{
+    i64 result = pthread_mutexattr_getrobust(attr,robustness)
+
+    if result < 0{
+        return .Err("PthreadMutexattrGetrobust Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutexattr_setrobust(pthread_mutexattr_t *attr,int robustness)->Result<i32,str>{
+    i64 result = pthread_mutexattr_setrobust(attr,robustness)
+
+    if result < 0{
+        return .Err("PthreadMutexattrSetrobust Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutex_consistent(pthread_mutex_t *mutex)->Result<i32,str>{
+    i64 result = pthread_mutex_consistent(mutex)
+
+    if result < 0{
+        return .Err("PthreadMutexConsistent Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_rwlockattr_getkind_np(pthread_rwlockattr_t *attr,int *pref)->Result<i32,str>{
+    i64 result = pthread_rwlockattr_getkind_np(attr,pref)
+
+    if result < 0{
+        return .Err("PthreadRwlockattrGetkindNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_rwlockattr_setkind_np(pthread_rwlockattr_t *attr,int pref)->Result<i32,str>{
+    i64 result = pthread_rwlockattr_setkind_np(attr,pref)
+
+    if result < 0{
+        return .Err("PthreadRwlockattrSetkindNp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutex_init(pthread_mutex_t *mutex,pthread_mutexattr_t *attr)->Result<i32,str>{
+    i64 result = pthread_mutex_init(mutex,attr)
+
+    if result < 0{
+        return .Err("PthreadMutexInit Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutex_destroy(pthread_mutex_t *mutex)->Result<i32,str>{
+    i64 result = pthread_mutex_destroy(mutex)
+
+    if result < 0{
+        return .Err("PthreadMutexDestroy Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutex_lock(pthread_mutex_t *mutex)->Result<i32,str>{
+    i64 result = pthread_mutex_lock(mutex)
+
+    if result < 0{
+        return .Err("PthreadMutexLock Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutex_trylock(pthread_mutex_t *mutex)->Result<i32,str>{
+    i64 result = pthread_mutex_trylock(mutex)
+
+    if result < 0{
+        return .Err("PthreadMutexTrylock Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutex_timedlock(pthread_mutex_t *mutex,Timespec *abstime)->Result<i32,str>{
+    i64 result = pthread_mutex_timedlock(mutex,abstime)
+
+    if result < 0{
+        return .Err("PthreadMutexTimedlock Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_mutex_unlock(pthread_mutex_t *mutex)->Result<i32,str>{
+    i64 result = pthread_mutex_unlock(mutex)
+
+    if result < 0{
+        return .Err("PthreadMutexUnlock Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_cond_init(pthread_cond_t *cond,pthread_condattr_t *attr)->Result<i32,str>{
+    i64 result = pthread_cond_init(cond,attr)
+
+    if result < 0{
+        return .Err("PthreadCondInit Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_cond_destroy(pthread_cond_t *cond)->Result<i32,str>{
+    i64 result = pthread_cond_destroy(cond)
+
+    if result < 0{
+        return .Err("PthreadCondDestroy Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_cond_wait(pthread_cond_t *cond,pthread_mutex_t *mutex)->Result<i32,str>{
+    i64 result = pthread_cond_wait(cond,mutex)
+
+    if result < 0{
+        return .Err("PthreadCondWait Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_cond_timedwait(pthread_cond_t *cond,pthread_mutex_t *mutex,Timespec *abstime)->Result<i32,str>{
+    i64 result = pthread_cond_timedwait(cond,mutex,abstime)
+
+    if result < 0{
+        return .Err("PthreadCondTimedwait Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_cond_signal(pthread_cond_t *cond)->Result<i32,str>{
+    i64 result = pthread_cond_signal(cond)
+
+    if result < 0{
+        return .Err("PthreadCondSignal Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_cond_broadcast(pthread_cond_t *cond)->Result<i32,str>{
+    i64 result = pthread_cond_broadcast(cond)
+
+    if result < 0{
+        return .Err("PthreadCondBroadcast Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_spin_init(pthread_spinlock_t *lock,int pshared)->Result<i32,str>{
+    i64 result = pthread_spin_init(lock,pshared)
+
+    if result < 0{
+        return .Err("PthreadSpinInit Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_spin_destroy(pthread_spinlock_t *lock)->Result<i32,str>{
+    i64 result = pthread_spin_destroy(lock)
+
+    if result < 0{
+        return .Err("PthreadSpinDestroy Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_spin_lock(pthread_spinlock_t *lock)->Result<i32,str>{
+    i64 result = pthread_spin_lock(lock)
+
+    if result < 0{
+        return .Err("PthreadSpinLock Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_spin_trylock(pthread_spinlock_t *lock)->Result<i32,str>{
+    i64 result = pthread_spin_trylock(lock)
+
+    if result < 0{
+        return .Err("PthreadSpinTrylock Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pthread_spin_unlock(pthread_spinlock_t *lock)->Result<i32,str>{
+    i64 result = pthread_spin_unlock(lock)
+
+    if result < 0{
+        return .Err("PthreadSpinUnlock Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+//#[cfg(os="linux")]
+//fn linux_pthread_sigqueue(pthread_t thread,int sig,Sigval value)->Result<i32,str>{
+//    i64 result = pthread_sigqueue(thread,sig,value)
+//
+//    if result < 0{
+//        return .Err("PthreadSigqueue Failed")
+//    }
+//
+//    return .Ok(result)
+//}
+//
+//
+//
+
+
+
+

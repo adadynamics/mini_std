@@ -1,0 +1,96 @@
+use result::Result
+
+
+type uchar        = u8
+type int          = i32
+type uint         = u32
+type long         = i64
+type ulong        = u64
+type size_t       = u64
+type ssize_t      = i64
+type gid_t        = i32
+type uid_t        = i32
+type pid_t        = i32
+type id_t         = i32
+type rlim_t       = u32
+type clock_t      = i64
+type time_t       = i32
+type suseconds_t  = i32
+type key_serial_t = i32
+type off_t        = i64
+type intptr_t     = i64
+
+
+#[cfg(os="windows")]
+foreign "C"{
+    fn memcpy(void *dst,const void *src,u64 count)->void *
+
+    fn memcmp(const void *dst,const void *src,u64 count)->int
+
+    fn memset(void *dst,i32 c,u64 count)->void *
+
+    fn malloc(u64 size)->void *
+
+    fn free(void *addr)
+}
+
+
+
+
+#[cfg(os="windows")]
+fn windows_memcpy(void *dst,void *src,u64 count)->Result<i32,str>{
+    str result = memcpy(dst,src,count)
+
+    if result == null{
+        return .Err("Memcpy Failed")
+    }
+
+    return .Ok(0)
+}
+
+
+
+#[cfg(os="windows")]
+fn windows_memcmp(const void *dst,const void *src,u64 count)->Result<i32,str>{
+    i32 result = memcmp(dst,src,count)
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="windows")]
+fn windows_memset(void *dst,i32 c,u64 count)->Result<i32,str>{
+    str result = memset(dst,c,count)
+
+    if result == null{
+        return .Err("Memset Failed")
+    }
+
+    return .Ok(0)
+}
+
+
+
+
+#[cfg(os="windows")]
+fn windows_malloc(u64 size)->Result<void *,str>{
+    void *result = malloc(size)
+
+    if !result{
+        return .Err("Malloc Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="windows")]
+fn windows_free(void *addr)->Result<i32,str>{
+    free(addr)
+
+    return .Ok(0)
+}
+
+

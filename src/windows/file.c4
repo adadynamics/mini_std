@@ -1,0 +1,369 @@
+use result::Result
+
+
+#[cfg(os="windows")]
+use windows::errno::windows_error_no_more_files
+
+
+type HANDLE                = void *
+type LPSTR                 = char *
+type LPCSTR                = char *
+type DWORD                 = u32
+type LPSECURITY_ATTRIBUTES = void *
+
+type LPVOID                = void *
+type LPCVOID               = void *
+type LPDWORD               = u32 *
+type LPOVERLAPPED          = void *
+
+type LARGE_INTEGER         = i64
+type PLARGE_INTEGER        = i64 *
+
+#[cfg(os="windows")]
+enum FileAccess{
+    GENERIC_READ    = 2147483648
+    GENERIC_WRITE   = 1073741824
+    GENERIC_EXECUTE = 536870912
+    GENERIC_ALL     = 268435456
+    DELETE          = 65536
+    READ_CONTROL    = 131072
+    WRITE_DAC       = 262144
+    WRITE_OWNER     = 524288
+    SYNCHRONIZE     = 1048576
+}
+
+#[cfg(os="windows")]
+enum FileShareMode{
+    FILE_SHARE_NONE   = 0
+    FILE_SHARE_READ   = 1
+    FILE_SHARE_WRITE  = 2
+    FILE_SHARE_DELETE = 4
+}
+
+
+#[cfg(os="windows")]
+enum FileCreationDisposition{
+    CREATE_NEW        = 1
+    CREATE_ALWAYS     = 2
+    OPEN_EXISTING     = 3
+    OPEN_ALWAYS       = 4
+    TRUNCATE_EXISTING = 5
+}
+
+#[cfg(os="windows")]
+enum FileAttribute{
+    FILE_ATTRIBUTE_READONLY            = 1
+    FILE_ATTRIBUTE_HIDDEN              = 2
+    FILE_ATTRIBUTE_SYSTEM              = 4
+    FILE_ATTRIBUTE_DIRECTORY           = 16
+    FILE_ATTRIBUTE_ARCHIVE             = 32
+    FILE_ATTRIBUTE_DEVICE              = 64
+    FILE_ATTRIBUTE_NORMAL              = 128
+    FILE_ATTRIBUTE_TEMPORARY           = 256
+    FILE_ATTRIBUTE_SPARSE_FILE         = 512
+    FILE_ATTRIBUTE_REPARSE_POINT       = 1024
+    FILE_ATTRIBUTE_COMPRESSED          = 2048
+    FILE_ATTRIBUTE_OFFLINE             = 4096
+    FILE_ATTRIBUTE_NOT_CONTENT_INDEXED = 8192
+    FILE_ATTRIBUTE_ENCRYPTED           = 16384
+    FILE_ATTRIBUTE_INTEGRITY_STREAM    = 32768
+    FILE_ATTRIBUTE_NO_SCRUB_DATA       = 131072
+}
+
+#[cfg(os="windows")]
+enum FileFlag{
+    FILE_FLAG_WRITE_THROUGH            = 2147483648
+    FILE_FLAG_OVERLAPPED               = 1073741824
+    FILE_FLAG_NO_BUFFERING             = 536870912
+    FILE_FLAG_RANDOM_ACCESS            = 268435456
+    FILE_FLAG_SEQUENTIAL_SCAN          = 134217728
+    FILE_FLAG_DELETE_ON_CLOSE          = 67108864
+    FILE_FLAG_BACKUP_SEMANTICS         = 33554432
+    FILE_FLAG_POSIX_SEMANTICS          = 16777216
+    FILE_FLAG_SESSION_AWARE            = 8388608
+    FILE_FLAG_OPEN_REPARSE_POINT       = 2097152
+    FILE_FLAG_OPEN_NO_RECALL           = 1048576
+    FILE_FLAG_FIRST_PIPE_INSTANCE      = 524288
+}
+
+#[cfg(os="windows")]
+struct FILE_SEGMENT_ELEMENT{
+    void* Buffer
+}
+
+const HANDLE INVALID_HANDLE_VALUE = -1 as void *
+
+
+struct FILETIME{
+    DWORD dwLowDateTime
+    DWORD dwHighDateTime
+}
+
+struct WIN32_FIND_DATAA{
+    DWORD dwFileAttributes
+    FILETIME ftCreationTime
+    FILETIME ftLastAccessTime
+    FILETIME ftLastWriteTime
+    DWORD nFileSizeHigh
+    DWORD nFileSizeLow
+    DWORD dwReserved0
+    DWORD dwReserved1
+    char[260] cFileName
+    char[14] cAlternateFileName
+}
+
+impl WIN32_FIND_DATAA{
+    fn get_file_name()->str{
+        return self.cFileName
+    }
+}
+
+type LPWIN32_FIND_DATAA = void *
+
+
+
+#[cfg(os="windows")]
+foreign "C" {
+    fn CreateFileA(LPCSTR lpName,DWORD dwAccess,DWORD dwShareMode,LPSECURITY_ATTRIBUTES lpSecurityAttributes,DWORD dwCreate,DWORD dwAttrsAndFlags,HANDLE hTemplateFile)->HANDLE
+
+    fn ReadFile(HANDLE hFile,LPVOID lpBuffer,DWORD nNumberOfBytesToRead,LPDWORD lpNumberOfBytesRead,LPOVERLAPPED lpOverlapped)->bool
+
+    fn WriteFile(HANDLE hFile,LPCVOID lpBuffer,DWORD nNumberOfBytesToWrite,LPDWORD lpNumberOfBytesWritten,LPOVERLAPPED lpOverlapped)->bool
+
+    fn CloseHandle(HANDLE hObject)->bool
+
+    fn ReadFileScatter(HANDLE hFile,FILE_SEGMENT_ELEMENT* aSegmentArray,DWORD nNumberOfBytesToRead,LPDWORD lpReserved,LPOVERLAPPED lpOverlapped)->bool
+
+    fn WriteFileGather(HANDLE hFile,FILE_SEGMENT_ELEMENT* aSegmentArray,DWORD nNumberOfBytesToWrite,LPDWORD lpReserved,LPOVERLAPPED lpOverlapped)->bool
+
+    fn GetFileSizeEx(HANDLE hFile,PLARGE_INTEGER lpFileSize)->bool
+
+    fn CreateDirectoryA(LPCSTR lpPathName,void* lpSecurityAttributes)->bool
+    
+    fn RemoveDirectoryA(LPCSTR lpPathName)->bool
+    
+    fn SetCurrentDirectoryA(LPCSTR lpPathName)->bool
+    
+    fn GetCurrentDirectoryA(DWORD nBufferLength,LPSTR lpBuffer)->DWORD
+
+    fn FindFirstFileA(LPCSTR lpFileName,LPWIN32_FIND_DATAA lpFindFileData)->HANDLE
+
+    fn FindNextFileA(HANDLE hFindFile,LPWIN32_FIND_DATAA lpFindFileData)->bool
+
+    fn FindClose(HANDLE hFindFile)->bool
+
+    fn DeleteFileA(LPCSTR lpFileName)->bool
+
+    fn MoveFileA(LPCSTR lpExistingFileName,LPCSTR lpNewFileName)->bool
+
+    fn CopyFileA(LPCSTR lpExistingFileName,LPCSTR lpNewFileName,bool bFailIfExists)->bool
+}
+
+
+#[cfg(os="windows")]
+fn WindowsCreateFileA(LPCSTR name,DWORD access,DWORD shareMode,LPSECURITY_ATTRIBUTES securityAttributes,DWORD creationDisposition,DWORD attributesAndFlags,HANDLE templateFile)->Result<HANDLE,str>{
+    HANDLE handle = CreateFileA(name,access,shareMode,securityAttributes,creationDisposition,attributesAndFlags,templateFile)
+
+    if handle == INVALID_HANDLE_VALUE{
+        return .Err("CreateFileA Failed")
+    }
+
+    return .Ok(handle)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsReadFile(HANDLE handle,LPVOID buffer,DWORD bufferSize,LPDWORD bytesRead,LPOVERLAPPED overlapped)->Result<bool,str>{
+    bool status = ReadFile(handle,buffer,bufferSize,bytesRead,overlapped)
+
+    if !status{
+        return .Err("ReadFile Failed")
+    }
+
+    return .Ok(true)
+}
+
+#[cfg(os="windows")]
+fn WindowsWriteFile(HANDLE handle,LPCVOID buffer,DWORD bufferSize,LPDWORD bytesWritten,LPOVERLAPPED overlapped)->Result<bool,str>{
+    bool status = WriteFile(handle,buffer,bufferSize,bytesWritten,overlapped)
+
+    if !status{
+        return .Err("WriteFile Failed")
+    }
+
+    return .Ok(true)
+}
+
+#[cfg(os="windows")]
+fn WindowsCloseHandle(HANDLE handle)->Result<bool,str>{
+    bool status = CloseHandle(handle)
+
+    if !status{
+        return .Err("CloseHandle Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsReadFileScatter(HANDLE handle,FILE_SEGMENT_ELEMENT* buffers,DWORD buffersSize,LPDWORD reserved,LPOVERLAPPED overlapped)->Result<bool,str>{
+    bool status = ReadFileScatter(handle,buffers,buffersSize,reserved,overlapped)
+
+    if !status{
+        return .Err("ReadFileScatter Failed")
+    }
+
+    return .Ok(true)
+}
+
+#[cfg(os="windows")]
+fn WindowsWriteFileGather(HANDLE handle,FILE_SEGMENT_ELEMENT* buffers,DWORD buffersSize,LPDWORD reserved,LPOVERLAPPED overlapped)->Result<bool,str>{
+    bool status = WriteFileGather(handle,buffers,buffersSize,reserved,overlapped)
+
+    if !status{
+        return .Err("WriteFileGather Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsGetFileSizeEx(HANDLE handle,PLARGE_INTEGER fileSize)->Result<bool,str>{
+    bool status = GetFileSizeEx(handle,fileSize)
+ 
+    if !status{
+        return .Err("GetFileSizeEx Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsCreateDirectoryA(LPCSTR pathName,void* securityAttributes)->Result<bool,str>{
+    bool status = CreateDirectoryA(pathName,securityAttributes)
+ 
+    if !status{
+        return .Err("CreateDirectoryA Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsRemoveDirectoryA(LPCSTR pathName)->Result<bool,str>{
+    bool status = RemoveDirectoryA(pathName)
+ 
+    if !status{
+        return .Err("RemoveDirectoryA Failed")
+    }
+
+    return .Ok(true)
+
+}
+
+
+#[cfg(os="windows")]
+fn WindowsSetCurrentDirectoryA(LPCSTR pathName)->Result<bool,str>{
+    bool status = SetCurrentDirectoryA(pathName)
+ 
+    if !status{
+        return .Err("SetCurrentDirectoryA Failed")
+    }
+
+    return .Ok(true)
+
+}
+
+
+#[cfg(os="windows")]
+fn WindowsGetCurrentDirectoryA(DWORD bufferLength,LPSTR buffer)->Result<DWORD,str>{
+    DWORD status = GetCurrentDirectoryA(bufferLength,buffer) 
+ 
+    if !status{
+        return .Err("GetCurrentDirectoryA Failed")
+    }
+
+    return .Ok(status)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsFindFirstFileA(LPCSTR fileName,LPWIN32_FIND_DATAA findFileData)->Result<HANDLE,str>{
+    HANDLE handle = FindFirstFileA(fileName,findFileData)
+ 
+    if !handle{
+        return .Err("FindFirstFileA Failed")
+    }
+
+    return .Ok(handle)
+
+}
+
+
+#[cfg(os="windows")]
+fn WindowsFindNextFileA(HANDLE handle,LPWIN32_FIND_DATAA findFileData)->Result<bool,str>{
+    bool status = FindNextFileA(handle,findFileData)
+ 
+    if !status{
+        if windows_error_no_more_files(){
+            return .Ok(false)
+        }
+        else{
+            return .Err("FindNextFileA Failed")
+        }
+    }
+
+    return .Ok(true)
+
+}
+
+
+#[cfg(os="windows")]
+fn WindowsFindClose(HANDLE handle)->Result<bool,str>{
+    bool status = FindClose(handle)
+ 
+    if !status{
+        return .Err("FindClose Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsDeleteFileA(LPCSTR fileName)->Result<bool,str>{
+    bool status = DeleteFileA(fileName)
+
+    if !status{
+        return .Err("DeleteFileA Failed")
+    }
+
+    return .Ok(true)
+}
+
+#[cfg(os="windows")]
+fn WindowsMoveFileA(LPCSTR existingFileName,LPCSTR newFileName)->Result<bool,str>{
+    bool status = MoveFileA(existingFileName,newFileName)
+
+    if !status{
+        return .Err("MoveFileA Failed")
+    }
+
+    return .Ok(true)
+}
+
+#[cfg(os="windows")]
+fn WindowsCopyFileA(LPCSTR existingFileName,LPCSTR newFileName,bool failIfExists)->Result<bool,str>{
+    bool status = CopyFileA(existingFileName,newFileName,failIfExists)
+
+    if !status{
+        return .Err("CopyFileA Failed")
+    }
+
+    return .Ok(true)
+}
+

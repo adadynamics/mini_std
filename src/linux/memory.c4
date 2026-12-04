@@ -1,0 +1,643 @@
+use result::Result
+
+
+type uchar        = u8
+type int          = i32
+type uint         = u32
+type long         = i64
+type ulong        = u64
+type size_t       = u64
+type ssize_t      = i64
+type gid_t        = i32
+type uid_t        = i32
+type pid_t        = i32
+type id_t         = i32
+type rlim_t       = u32
+type clock_t      = i64
+type time_t       = i32
+type suseconds_t  = i32
+type key_serial_t = i32
+type off_t        = i64
+type intptr_t     = i64
+
+
+
+// This structure describes a region of memory,
+// starting at io_base and upto iov_len - 1
+
+struct Iovec{
+    // starting address of the iovec
+    void *iov_base
+    // size of the memory pointed to by io_base
+    size_t iov_len
+}
+
+
+impl Iovec{
+    fn get_base()->void *{
+        return self.iov_base
+    }
+
+    fn get_length()->u64{
+        return self.iov_len
+    }
+}
+
+
+// This holds the protection flags to be passed in
+// linux memory routines like mmap,mprotect,etc etc.
+//
+// The protection flags must not conflict with the
+// open mode of the file
+
+enum ProtectionFlag{
+    // This flag marks the memory region as inaccessible
+    PROT_NONE  = 0x00
+    // This flag marks the memory region as readable
+    PROT_READ  = 0x01
+    // This flag marks the memory region as writable
+    PROT_WRITE = 0x02
+    // This flag marks the memory region as executable
+    PROT_EXEC  = 0x04
+    // This region is readable,writable and executable
+    PROT_RWX   = (ProtectionFlag::PROT_READ | ProtectionFlag::PROT_WRITE | ProtectionFlag::PROT_EXEC)
+}
+
+impl ProtectionFlag{
+    fn is_executable()->bool{
+        return self.deref() == ProtectionFlag::PROT_EXEC
+    }
+
+    fn is_readable()->bool{
+        return self.deref() == ProtectionFlag::PROT_READ
+    }
+
+    fn is_writable()->bool{
+        return self.deref() == ProtectionFlag::PROT_WRITE
+    }
+
+    fn is_inaccessible()->bool{
+        return self.deref() == ProtectionFlag::PROT_NONE
+    }
+}
+
+// These flags dictate whether the updates to the region
+// will be visible to other processes sharing the same
+// mapping.
+//
+// They also dictate whether the changes to the region will
+// propagate to the underlying file for this mapping,if any.
+//
+// At most,only one flag must be set
+
+enum  MappingFlag{
+    MAP_SHARED
+    MAP_SHARED_VALIDATE
+    MAP_PRIVATE
+    MAP_32BIT
+    MAP_ANON
+    MAP_ANONYMOUS
+    MAP_DENYWRITE
+    MAP_EXECUTABLE
+    MAP_FILE
+    MAP_FIXED
+    MAP_FIXED_NOREPLACE
+}
+
+// This is the value returned when mmap,mremap,sbrk,etc etc fail
+const void *MAP_FAILED = (-1 as void *)
+
+
+#[cfg(os="linux")]
+foreign "C"{
+    fn brk(void *addr)->int
+
+    fn sbrk(intptr_t increment)->void *
+
+    fn madvise(void *addr,size_t length,int advice)->int
+
+    fn mincore(void *addr,size_t length,uchar *vec)->int
+
+    fn get_mempolicy(int *mode,ulong *node_mask,ulong max_node,void *addr,ulong flags)->int
+
+    fn keyctl(int operation,ulong arg2,ulong arg3,ulong arg4,ulong arg5)->int
+
+    fn membarrier(int cmd,uint flags,int cpu_id)->int
+
+    fn memfd_secret(uint flags)->int
+
+    fn userfaultfd(int flags)->int
+
+    fn mbind(void *addr,ulong length,int mode,ulong *node_mask,ulong max_node,uint flags)->int
+
+    fn memfd_create(char *name,uint flags)->int
+
+    fn migrate_pages(int pid,ulong max_node,ulong *old_nodes,ulong *new_nodes)->int
+
+    fn mlock2(void *addr,size_t length,uint flags)->int
+
+    fn mremap(void *old_address,size_t old_size,size_t new_size,int flags,void *new_address)->void *
+
+    fn move_pages(int pid,ulong count,void **pages,int *nodes,int *status,int flags)->int
+
+    fn request_key(char *_type,char *description,char *callout_info,key_serial_t dest_keyring)->int
+
+    fn pkey_alloc(uint flags,uint access_rights)->int
+
+    fn pkey_free(int pkey)->int
+
+    fn pkey_mprotect(void *addr,size_t length,int protection,int pkey)->int
+
+    fn set_mempolicy(int mode,ulong *node_mask,ulong max_node)->int
+
+    fn swapoff(char *path)->int
+
+    fn swapon(char *path,int swapflags)->int
+
+    fn vmsplice(int fd,Iovec *iov,size_t nr_segs,uint flags)->int
+
+    fn mlock(void *addr,size_t length)->int
+
+    fn mlockall(int flags)->int
+
+    fn mmap(void *addr,size_t length,int protection,int flags,int fd,off_t offset)->void *
+
+    fn mprotect(void *addr,size_t length,int protection)->int
+
+    fn msync(void *addr,size_t length,int flags)->int
+
+    fn munlock(void *addr,size_t length)->int
+
+    fn munlockall()->int
+
+    fn munmap(void *addr,size_t length)->int
+
+    fn memcpy(void *dst,const void *src,u64 count)->void *
+
+    fn memcmp(const void *dst,const void *src,u64 count)->int
+
+    fn memset(void *dst,i32 c,u64 count)->void *
+
+    fn malloc(u64 size)->void *
+
+    fn free(void *addr)
+}
+
+
+
+
+#[cfg(os="linux")]
+fn linux_brk(void *addr)->Result<i32,str>{
+    i64 result = brk(addr)
+
+    if result < 0{
+        return .Err("Brk Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_sbrk(intptr_t increment)->Result<void *,str>{
+    void *result = sbrk(increment)
+
+    if result == MAP_FAILED{
+        return .Err("Sbrk Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_madvise(void *addr,size_t length,int advice)->Result<i32,str>{
+    i64 result = madvise(addr,length,advice)
+
+    if result < 0{
+        return .Err("Madvise Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_mincore(void *addr,size_t length,uchar *vec)->Result<i32,str>{
+    i64 result = mincore(addr,length,vec)
+
+    if result < 0{
+        return .Err("Mincore Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_get_mempolicy(int *mode,ulong *node_mask,ulong max_node,void *addr,ulong flags)->Result<i32,str>{
+    i64 result //= get_mempolicy(mode,node_mask,max_node,addr,flags)
+
+    if result < 0{
+        return .Err("GetMempolicy Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_keyctl(int operation,ulong arg2,ulong arg3,ulong arg4,ulong arg5)->Result<i32,str>{
+    i64 result //= keyctl(operation,arg2,arg3,arg4,arg5)
+
+    if result < 0{
+        return .Err("Keyctl Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_membarrier(int cmd,uint flags,int cpu_id)->Result<i32,str>{
+    i64 result //= membarrier(cmd,flags,cpu_id)
+
+    if result < 0{
+        return .Err("Membarrier Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_memfd_secret(uint flags)->Result<i32,str>{
+    i64 result //= memfd_secret(flags)
+
+    if result < 0{
+        return .Err("MemfdSecret Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_userfaultfd(int flags)->Result<i32,str>{
+    i64 result //= userfaultfd(flags)
+
+    if result < 0{
+        return .Err("Userfaultfd Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_mbind(void *addr,ulong length,int mode,ulong *node_mask,ulong max_node,uint flags)->Result<i32,str>{
+    i64 result //= mbind(addr,length,mode,node_mask,max_node,flags)
+
+    if result < 0{
+        return .Err("Mbind Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_memfd_create(char *name,uint flags)->Result<i32,str>{
+    i64 result = memfd_create(name,flags)
+
+    if result < 0{
+        return .Err("MemfdCreate Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_migrate_pages(int pid,ulong max_node,ulong *old_nodes,ulong *new_nodes)->Result<i32,str>{
+    i64 result //= migrate_pages(pid,max_node,old_nodes,new_nodes)
+
+    if result < 0{
+        return .Err("MigratePages Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_mlock2(void *addr,size_t length,uint flags)->Result<i32,str>{
+    i64 result = mlock2(addr,length,flags)
+
+    if result < 0{
+        return .Err("Mlock2 Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_mremap(void *old_address,size_t old_size,size_t new_size,int flags,void *new_address)->Result<void *,str>{
+    void *result = mremap(old_address,old_size,new_size,flags,new_address)
+
+    if result == MAP_FAILED{
+        return .Err("Mremap Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_move_pages(int pid,ulong count,void **pages,int *nodes,int *status,int flags)->Result<i32,str>{
+    i64 result //= move_pages(pid,count,pages,nodes,status,flags)
+
+    if result < 0{
+        return .Err("MovePages Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_request_key(char *_type,char *description,char *callout_info,key_serial_t dest_keyring)->Result<i32,str>{
+    i64 result //= request_key(_type,description,callout_info,dest_keyring)
+
+    if result < 0{
+        return .Err("RequestKey Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pkey_alloc(uint flags,uint access_rights)->Result<i32,str>{
+    i64 result = pkey_alloc(flags,access_rights)
+
+    if result < 0{
+        return .Err("PkeyAlloc Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pkey_free(int pkey)->Result<i32,str>{
+    i64 result = pkey_free(pkey)
+
+    if result < 0{
+        return .Err("PkeyFree Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pkey_mprotect(void *addr,size_t length,int protection,int pkey)->Result<i32,str>{
+    i64 result = pkey_mprotect(addr,length,protection,pkey)
+
+    if result < 0{
+        return .Err("PkeyMprotect Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_set_mempolicy(int mode,ulong *node_mask,ulong max_node)->Result<i32,str>{
+    i64 result //= set_mempolicy(mode,node_mask,max_node)
+
+    if result < 0{
+        return .Err("SetMempolicy Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_swapoff(char *path)->Result<i32,str>{
+    i64 result = swapoff(path)
+
+    if result < 0{
+        return .Err("Swapoff Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_swapon(char *path,int swapflags)->Result<i32,str>{
+    i64 result = swapon(path,swapflags)
+
+    if result < 0{
+        return .Err("Swapon Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_vmsplice(int fd,Iovec *iov,size_t nr_segs,uint flags)->Result<i32,str>{
+    i64 result = vmsplice(fd,iov,nr_segs,flags)
+
+    if result < 0{
+        return .Err("Vmsplice Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_mlock(void *addr,size_t length)->Result<i32,str>{
+    i64 result = mlock(addr,length)
+
+    if result < 0{
+        return .Err("Mlock Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_mlockall(int flags)->Result<i32,str>{
+    i64 result = mlockall(flags)
+
+    if result < 0{
+        return .Err("Mlockall Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_mmap(void *addr,size_t length,int protection,int flags,int fd,off_t offset)->Result<void *,str>{
+    void *result = mmap(addr,length,protection,flags,fd,offset)
+
+    if result == MAP_FAILED{
+        return .Err("Mmap Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_mprotect(void *addr,size_t length,int protection)->Result<i32,str>{
+    i64 result = mprotect(addr,length,protection)
+
+    if result < 0{
+        return .Err("Mprotect Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_msync(void *addr,size_t length,int flags)->Result<i32,str>{
+    i64 result = msync(addr,length,flags)
+
+    if result < 0{
+        return .Err("Msync Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_munlock(void *addr,size_t length)->Result<i32,str>{
+    i64 result = munlock(addr,length)
+
+    if result < 0{
+        return .Err("Munlock Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_munlockall()->Result<i32,str>{
+    i64 result = munlockall()
+
+    if result < 0{
+        return .Err("Munlockall Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_munmap(void *addr,size_t length)->Result<i32,str>{
+    i64 result = munmap(addr,length)
+
+    if result < 0{
+        return .Err("Munmap Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_memcpy(void *dst,void *src,u64 count)->Result<i32,str>{
+    str result = memcpy(dst,src,count)
+
+    if !result{
+        return .Err("Memcpy Failed")
+    }
+
+    return .Ok(0)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_memcmp(const void *dst,const void *src,u64 count)->Result<i32,str>{
+    i32 result = memcmp(dst,src,count)
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_memset(void *dst,i32 c,u64 count)->Result<i32,str>{
+    str result = memset(dst,c,count)
+
+    if !result{
+        return .Err("Memset Failed")
+    }
+
+    return .Ok(0)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_malloc(u64 size)->Result<void *,str>{
+    void *result = malloc(size)
+
+    if !result{
+        return .Err("Malloc Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_free(void *addr)->Result<i32,str>{
+    free(addr)
+
+    return .Ok(0)
+}
+
+
+
+

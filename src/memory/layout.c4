@@ -1,0 +1,34 @@
+
+
+struct Layout{
+    u64 size
+    u64 alignment
+}
+
+impl Layout{
+    #[static(true)]
+    fn new(u64 size,u64 alignment)->Self{
+        return Self{
+            size,
+            alignment
+        }
+    }
+
+    fn get_size()->u64{
+        return self->size
+    }
+
+    fn set_size(u64 size){
+        self->size = size
+    }
+
+    fn get_alignment()->u64{
+        return self->alignment
+    }
+
+    fn set_alignment(u64 alignment){
+        self->alignment = alignment
+    }
+}
+
+

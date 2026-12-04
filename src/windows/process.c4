@@ -1,0 +1,285 @@
+use result::Result
+
+type HANDLE                = void *
+type LPSTR                 = char *
+type LPCSTR                = char *
+type DWORD                 = u32
+type PDWORD                = u32 *
+type LPSECURITY_ATTRIBUTES = void *
+
+type LPVOID                = void *
+type LPCVOID               = void *
+type LPDWORD               = u32 *
+type LPOVERLAPPED          = void *
+
+type LARGE_INTEGER         = i64
+type PLARGE_INTEGER        = i64 *
+
+type UINT                  = u32
+
+
+struct STARTUPINFOA1 {
+    DWORD cb
+    LPSTR lpReserved
+    LPSTR lpDesktop
+    LPSTR lpTitle
+    DWORD dwX
+    DWORD dwY
+    DWORD dwXSize
+    DWORD dwYSize
+    DWORD dwXCountChars
+    DWORD dwYCountChars
+    DWORD dwFillAttribute
+    DWORD dwFlags
+    u16 wShowWindow
+    u16 cbReserved2
+    void* lpReserved2
+    HANDLE hStdInput
+    HANDLE hStdOutput
+    HANDLE hStdError
+}
+
+struct STARTUPINFOA {
+    DWORD cb
+    DWORD padding0         // FIX: Architectural padding to 8-byte boundary
+    LPSTR lpReserved
+    LPSTR lpDesktop
+    LPSTR lpTitle
+    DWORD dwX
+    DWORD dwY
+    DWORD dwXSize
+    DWORD dwYSize
+    DWORD dwXCountChars
+    DWORD dwYCountChars
+    DWORD dwFillAttribute
+    DWORD dwFlags
+    u16 wShowWindow
+    u16 cbReserved2
+    DWORD padding1         // FIX: Architectural padding to 8-byte boundary
+    void* lpReserved2
+    HANDLE hStdInput
+    HANDLE hStdOutput
+    HANDLE hStdError
+}
+
+
+struct PROCESS_INFORMATION {
+    HANDLE hProcess
+    HANDLE hThread
+    DWORD dwProcessId
+    DWORD dwThreadId
+}
+
+type LPSTARTUPINFOA        = void *
+type LPPROCESS_INFORMATION = void *
+
+
+enum ProcessAccess{
+    PROCESS_TERMINATE                 = 1
+    PROCESS_CREATE_THREAD             = 2
+    PROCESS_SET_SESSIONID             = 4
+    PROCESS_VM_OPERATION              = 8
+    PROCESS_VM_READ                   = 16
+    PROCESS_VM_WRITE                  = 32
+    PROCESS_DUP_HANDLE                = 64
+    PROCESS_CREATE_PROCESS            = 128
+    PROCESS_SET_QUOTA                 = 256
+    PROCESS_SET_INFORMATION           = 512
+    PROCESS_QUERY_INFORMATION         = 1024
+    PROCESS_SUSPEND_RESUME            = 2048
+    PROCESS_QUERY_LIMITED_INFORMATION = 4096
+    PROCESS_SET_LIMITED_INFORMATION   = 8192
+    SYNCHRONIZE                       = 1048576
+    STANDARD_RIGHTS_REQUIRED          = 983040
+    PROCESS_ALL_ACCESS                = 2097151
+}
+
+
+enum WaitResult{
+    WAIT_OBJECT_0  = 0
+    WAIT_ABANDONED = 128
+    WAIT_TIMEOUT   = 258
+    WAIT_FAILED    = 4294967295
+}
+
+
+
+const DWORD INFINITE              = 4294967295
+const HANDLE INVALID_HANDLE_VALUE = -1 as void *
+
+type LPFILETIME                   = void *
+
+
+
+foreign "C" {
+    fn CreateProcessA(LPCSTR lpApplicationName, LPSTR lpCommandLine, void* lpsaProcess, void* lpsaThread,DWORD bInheritHandles, DWORD dwCreationFlags, void* lpEnvironment, LPCSTR lpCurDir, LPSTARTUPINFOA lpStartupInfo, LPPROCESS_INFORMATION lpProcInfo)->bool
+
+    fn GetProcessHandleCount(HANDLE hProcess,PDWORD pdwHandleCount)->bool
+
+    fn GetCurrentProcess()->HANDLE
+
+    fn GetCurrentProcessId()->DWORD
+
+    fn ExitProcess(UINT uExitCode)
+
+    fn GetExitCodeProcess(HANDLE hProcess, LPDWORD lpExitCode)->bool
+
+    fn TerminateProcess(HANDLE hProcess, UINT uExitCode)->bool
+
+    fn WaitForSingleObject(HANDLE hObject,DWORD dwMilliseconds)->DWORD
+
+    fn WaitForMultipleObjects(DWORD nCount,const HANDLE lpHandles,bool fWaitAll,DWORD dwMilliseconds)->DWORD
+
+    fn GetEnvironmentVariableA(LPCSTR lpName,LPSTR lpValue,DWORD cchValue)->DWORD
+
+    fn SetEnvironmentVariableA(LPCSTR lpName,LPCSTR lpValue)->bool
+
+    fn GetProcessTimes(HANDLE hProcess,LPFILETIME lpCreationTime,LPFILETIME lpExitTime,LPFILETIME lpKernelTime,LPFILETIME lpUserTime)->bool
+
+}
+
+
+
+
+#[cfg(os="windows")]
+fn WindowsCreateProcessA(LPCSTR applicationName,LPSTR commandLine,void* processAttributes,void *threadAttributes,DWORD inheritHandles,DWORD creationFlags, void *environment,LPCSTR currentDirectory,LPSTARTUPINFOA startupInfo,LPPROCESS_INFORMATION processInfo)->Result<bool,str>{
+    bool status = CreateProcessA(applicationName,commandLine,processAttributes,threadAttributes,inheritHandles,creationFlags,environment,currentDirectory,startupInfo,processInfo)
+
+    if !status {
+        return .Err("CreateProcessA Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsGetProcessHandleCount(HANDLE process,PDWORD handleCount)->Result<bool,str>{
+    bool status = GetProcessHandleCount(process,handleCount)
+
+    if !status{
+        return .Err("GetProcessHandleCount Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+
+#[cfg(os="windows")]
+fn WindowsGetCurrentProcess()->Result<HANDLE,str> {
+    HANDLE handle = GetCurrentProcess()
+
+    if handle == INVALID_HANDLE_VALUE{
+        return .Err("GetCurrentProcess Failed")
+    }
+
+    return .Ok(handle)
+}
+
+#[cfg(os="windows")]
+fn WindowsGetCurrentProcessId()->Result<DWORD,str> {
+    DWORD id = GetCurrentProcessId()
+
+    if !id{
+        return .Err("GetCurrentProcessId Failed")
+    }
+
+    return .Ok(id)
+}
+
+
+
+#[cfg(os="windows")]
+fn WindowsExitProcess(UINT exitCode)->Result<bool,str> {
+    ExitProcess(exitCode)
+    return .Ok(true)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsGetExitCodeProcess(HANDLE process,LPDWORD exitCode)->Result<bool,str>{
+    bool status = GetExitCodeProcess(process,exitCode)
+
+    if !status{
+        return .Err("GetExitCodeProcess Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsTerminateProcess(HANDLE process, UINT exitCode)->Result<bool,str>{
+    bool status = TerminateProcess(process,exitCode)
+
+    if !status{
+        return .Err("TerminateProcess Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsWaitForSingleObject(HANDLE object,DWORD milliseconds)->Result<DWORD,str>{
+    DWORD result = WaitForSingleObject(object,milliseconds)
+
+    if result == WaitResult::WAIT_FAILED{
+        return .Err("WaitForSingleObject Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="windows")]
+fn WindowsWaitForMultipleObjects(DWORD count,const HANDLE handles,bool waitAll,DWORD milliseconds)->Result<DWORD,str>{
+    DWORD result = WaitForMultipleObjects(count,handles,waitAll,milliseconds)
+
+    if result == WaitResult::WAIT_FAILED{
+        return .Err("WaitForMultipleObjects Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="windows")]
+fn WindowsGetEnvironmentVariableA(LPCSTR name,LPSTR value,DWORD size)->Result<DWORD,str>{
+    DWORD result = GetEnvironmentVariableA(name,value,size)
+
+    if !result{
+        return .Err("GetEnvironmentVariableA Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="windows")]
+fn WindowsSetEnvironmentVariableA(LPCSTR name, LPCSTR value)->Result<bool,str>{
+    bool status = SetEnvironmentVariableA(name, value)
+
+    if !status{
+        return .Err("SetEnvironmentVariableA Failed")
+    }
+
+    return .Ok(true)
+}
+
+#[cfg(os="windows")]
+fn WindowsGetProcessTimes(HANDLE process,LPFILETIME creationTime,LPFILETIME exitTime,LPFILETIME kernelTime,LPFILETIME userTime)->Result<bool,str>{
+    bool status = GetProcessTimes(process,creationTime,exitTime,kernelTime,userTime)
+
+    if !status{
+        return .Err("GetProcessTimes Failed")
+    }
+
+    return .Ok(true)
+}
+
+
+
+
+

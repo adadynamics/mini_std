@@ -1,0 +1,17 @@
+[package]
+name = "mini_std"
+version = "0.1.0"
+#[package]
+
+[defines]
+DEBUG = false
+#[defines]
+
+[build]
+name    = "mini_std"
+target  = "x86_64-linux-gnuc"
+profile = "c4"
+input   = "src/lib.c4"
+output  = "libmini_std.a"
+library = true
+#[build]

@@ -1,0 +1,766 @@
+use result::Result
+
+
+
+#[cfg(os="linux")]
+use linux::errno::get_errno
+
+#[cfg(os="linux")]
+use linux::errno::Errno
+
+
+
+
+#[cfg(os="linux")]
+enum AddressFamily{
+    AF_UNSPEC      = 0
+    AF_UNIX        = 1
+    AF_LOCAL       = 1
+
+    AF_INET        = 2
+    AF_AX25        = 3
+    AF_IPX         = 4
+    AF_APPLETALK   = 5
+    AF_NETROM      = 6
+    AF_BRIDGE      = 7
+    AF_ATMPVC      = 8
+    AF_X25         = 9
+    AF_INET6       = 10
+    AF_ROSE        = 11
+    AF_DECNET      = 12
+    AF_NETBEUI     = 13
+    AF_SECURITY    = 14
+    AF_KEY         = 15
+    AF_NETLINK     = 16
+    AF_ROUTE       = 16
+
+    AF_PACKET      = 17
+    AF_ASH         = 18
+    AF_ECONET      = 19
+    AF_ATMSVC      = 20
+    AF_RDS         = 21
+    AF_SNA         = 22
+    AF_IRDA        = 23
+    AF_PPPOX       = 24
+    AF_WANPIPE     = 25
+    AF_LLC         = 26
+    AF_IB          = 27
+    AF_MPLS        = 28
+    AF_CAN         = 29
+    AF_TIPC        = 30
+    AF_BLUETOOTH   = 31
+    AF_IUCV        = 32
+    AF_RXRPC       = 33
+    AF_ISDN        = 34
+    AF_PHONET      = 35
+    AF_IEEE802154  = 36
+    AF_CAIF        = 37
+    AF_ALG         = 38
+    AF_NFC         = 39
+    AF_VSOCK       = 40
+    AF_KCM         = 41
+    AF_QIPCRTR     = 42
+    AF_SMC         = 43
+    AF_XDP         = 44
+    AF_MCTP        = 45
+    AF_MAX         = 46
+}
+
+
+#[cfg(os="linux")]
+enum ProtocolFamily{
+    PF_UNSPEC      = 0
+
+    PF_UNIX        = 1
+    PF_LOCAL       = 1
+
+    PF_INET        = 2
+    PF_AX25        = 3
+    PF_IPX         = 4
+    PF_APPLETALK   = 5
+    PF_NETROM      = 6
+    PF_BRIDGE      = 7
+    PF_ATMPVC      = 8
+    PF_X25         = 9
+    PF_INET6       = 10
+    PF_ROSE        = 11
+    PF_DECNET      = 12
+    PF_NETBEUI     = 13
+    PF_SECURITY    = 14
+    PF_KEY         = 15
+
+    PF_NETLINK     = 16
+    PF_ROUTE       = 16
+
+    PF_PACKET      = 17
+    PF_ASH         = 18
+    PF_ECONET      = 19
+    PF_ATMSVC      = 20
+    PF_RDS         = 21
+    PF_SNA         = 22
+    PF_IRDA        = 23
+    PF_PPPOX       = 24
+    PF_WANPIPE     = 25
+    PF_LLC         = 26
+    PF_IB          = 27
+    PF_MPLS        = 28
+    PF_CAN         = 29
+    PF_TIPC        = 30
+    PF_BLUETOOTH   = 31
+    PF_IUCV        = 32
+    PF_RXRPC       = 33
+    PF_ISDN        = 34
+    PF_PHONET      = 35
+    PF_IEEE802154  = 36
+    PF_CAIF        = 37
+    PF_ALG         = 38
+    PF_NFC         = 39
+    PF_VSOCK       = 40
+    PF_KCM         = 41
+    PF_QIPCRTR     = 42
+    PF_SMC         = 43
+    PF_XDP         = 44
+    PF_MCTP        = 45
+    PF_MAX         = 46
+}
+
+
+#[cfg(os="linux")]
+enum SocketType{
+    SOCK_STREAM    = 1    // Sequenced, reliable, connection-based byte streams.
+    SOCK_DGRAM     = 2    // Connectionless, unreliable datagrams of fixed max length.
+    SOCK_RAW       = 3    // Raw protocol interface.
+    SOCK_RDM       = 4    // Reliably-delivered messages.
+    SOCK_SEQPACKET = 5 // Sequenced, reliable, connection-based, datagrams of fixed max length.
+    SOCK_DCCP      = 6    // Datagram Congestion Control Protocol.
+    SOCK_PACKET    = 10   // Linux specific way of getting packets at the dev level.
+}
+
+
+#[cfg(os="linux")]
+struct Sockaddr{
+    u16 sa_family
+    char [14]sa_data
+}
+
+
+// Possible values for ai_flags field in addrinfo structure
+#[cfg(os="linux")]
+enum AddrInfoFlags{
+    AI_PASSIVE                  = 0x0001    // Socket address is intended for bind
+    AI_CANONNAME                = 0x0002    // Request for canonical name
+    AI_NUMERICHOST              = 0x0004    // Don't use name resolution
+    AI_V4MAPPED                 = 0x0008    // IPv4 mapped addresses are acceptable
+    AI_ALL                      = 0x0010    // Return IPv4 mapped and IPv6 addresses
+    AI_ADDRCONFIG               = 0x0020    // Use host configuration to choose address type
+    AI_IDN                      = 0x0040    // IDN encode input before lookup
+    AI_CANONIDN                 = 0x0080    // Translate canonical name from IDN format
+    AI_IDN_ALLOW_UNASSIGNED     = 0x0100    // Deprecated: allow unassigned IDN code points
+    AI_IDN_USE_STD3_ASCII_RULES = 0x0200 // Deprecated: enforce STD3 ASCII rules
+    AI_NUMERICSERV              = 0x0400    // Don't use name resolution for service
+}
+
+
+#[cfg(os="linux")]
+struct Addrinfo{
+    i32 ai_flags
+    i32 ai_family
+    i32 ai_socktype
+    i32 ai_protocol
+    i32 ai_addrlen
+    Sockaddr *ai_addr
+    char *ai_canonname
+    Addrinfo *ai_next
+}
+
+
+#[cfg(os="linux")]
+impl Addrinfo{
+    #[static(true)]
+    fn zeroed()->Self{
+        return Self{
+            ai_flags     : 0,
+            ai_family    : 0,
+            ai_socktype  : 0,
+            ai_protocol  : 0,
+            ai_addrlen   : 0,
+            ai_addr      : null,
+            ai_canonname : null,
+            ai_next      : null
+        }
+    }
+}
+
+// Possible flags for name information (getnameinfo)
+#[cfg(os="linux")]
+enum NameInfoFlags{
+    NI_NUMERICHOST              = 1      // Don't try to look up hostname
+    NI_NUMERICSERV              = 2      // Don't convert port number to name
+    NI_NOFQDN                   = 4      // Only return nodename portion
+    NI_NAMEREQD                 = 8      // Don't return numeric addresses
+    NI_DGRAM                    = 16     // Look up UDP service rather than TCP
+    NI_IDN                      = 32     // Convert name from IDN format
+    NI_IDN_ALLOW_UNASSIGNED     = 64     // Deprecated: allow unassigned IDN code points
+    NI_IDN_USE_STD3_ASCII_RULES = 128    // Deprecated: enforce STD3 ASCII rules
+}
+
+
+// Error values for getaddrinfo()
+#[cfg(os="linux")]
+enum AddrInfoError{
+    EAI_BADFLAGS      = -1     // Invalid value for ai_flags field
+    EAI_NONAME        = -2     // NAME or SERVICE is unknown
+    EAI_AGAIN         = -3     // Temporary failure in name resolution
+    EAI_FAIL          = -4     // Non-recoverable failure in name resolution
+    EAI_NODATA        = -5     // No address associated with NAME
+    EAI_FAMILY        = -6     // ai_family not supported
+    EAI_SOCKTYPE      = -7     // ai_socktype not supported
+    EAI_SERVICE       = -8     // SERVICE not supported for ai_socktype
+    EAI_ADDRFAMILY    = -9     // Address family for NAME not supported
+    EAI_MEMORY        = -10    // Memory allocation failure
+    EAI_SYSTEM        = -11    // System error returned in errno
+    EAI_OVERFLOW      = -12    // Argument buffer overflow
+    EAI_INPROGRESS    = -100   // Processing request in progress
+    EAI_CANCELED      = -101   // Request canceled
+    EAI_NOTCANCELED   = -102   // Request not canceled
+    EAI_ALLDONE       = -103   // All requests done
+    EAI_INTR          = -104   // Interrupted by a signal
+    EAI_IDN_ENCODE    = -105   // IDN encoding failed
+}
+
+
+
+
+
+
+
+
+#[cfg(os="linux")]
+enum IPProtocol{
+    IPPROTO_IP        = 0     // Dummy protocol for TCP
+    IPPROTO_ICMP      = 1     // Internet Control Message Protocol
+    IPPROTO_IGMP      = 2     // Internet Group Management Protocol
+    IPPROTO_IPIP      = 4     // IP-in-IP encapsulation
+    IPPROTO_TCP       = 6     // Transmission Control Protocol
+    IPPROTO_EGP       = 8     // Exterior Gateway Protocol
+    IPPROTO_PUP       = 12    // PARC Universal Packet Protocol
+    IPPROTO_UDP       = 17    // User Datagram Protocol
+    IPPROTO_IDP       = 22    // XNS IDP protocol
+    IPPROTO_TP        = 29    // ISO Transport Protocol Class 4
+    IPPROTO_DCCP      = 33    // Datagram Congestion Control Protocol
+    IPPROTO_IPV6      = 41    // IPv6-in-IPv4 tunnelling
+    IPPROTO_RSVP      = 46    // RSVP Protocol
+    IPPROTO_GRE       = 47    // Generic Routing Encapsulation
+    IPPROTO_ESP       = 50    // Encapsulating Security Payload (IPsec)
+    IPPROTO_AH        = 51    // Authentication Header (IPsec)
+    IPPROTO_MTP       = 92    // Multicast Transport Protocol
+    IPPROTO_BEETPH    = 94    // BEET pseudo header
+    IPPROTO_ENCAP     = 98    // Encapsulation Header
+    IPPROTO_PIM       = 103   // Protocol Independent Multicast
+    IPPROTO_COMP      = 108   // IP Payload Compression Protocol
+    IPPROTO_L2TP      = 115   // Layer 2 Tunnelling Protocol
+    IPPROTO_SCTP      = 132   // Stream Control Transmission Protocol
+    IPPROTO_UDPLITE   = 136   // UDP-Lite
+    IPPROTO_MPLS      = 137   // MPLS-in-IP
+    IPPROTO_ETHERNET  = 143   // Ethernet-within-IPv6 Encapsulation
+    IPPROTO_RAW       = 255   // Raw IP packets
+    IPPROTO_MPTCP     = 262   // Multipath TCP
+    //IPPROTO_MAX             // Sentinel / array bound marker
+}
+
+
+
+#[cfg(os="linux")]
+struct InAddr{
+    u32 s_addr                  // 32-bit IPv4 address
+}
+
+#[cfg(os="linux")]
+struct SockaddrIn{
+    u16 sin_family             // Address family
+    u16 sin_port               // Port number (network byte order)
+    InAddr sin_addr            // IPv4 address
+    u8 [8]sin_zero             // Padding to match struct sockaddr size
+}
+
+
+#[cfg(os="linux")]
+enum InAddrConstant{
+    INADDR_ANY              = 0x00000000    // Accept any incoming message
+    INADDR_BROADCAST        = 0xffffffff    // Send to all hosts
+    INADDR_NONE             = 0xffffffff    // Error return address
+    INADDR_DUMMY            = 0xc0000008    // Dummy src for ICMP replies (RFC 7600)
+    INADDR_LOOPBACK         = 0x7f000001    // 127.0.0.1
+}
+
+
+#[cfg(os="linux")]
+enum SocketLevel {
+    SOL_SOCKET      = 1      // Socket-level options (General socket layer)
+
+    // Protocol-specific layers (Mapped from your IPProtocol enum)
+    SOL_IP          = 0      // IPPROTO_IP layer flags
+    SOL_ICMP        = 1      // IPPROTO_ICMP layer flags
+    SOL_TCP         = 6      // IPPROTO_TCP layer flags
+    SOL_UDP         = 17     // IPPROTO_UDP layer flags
+    SOL_IPV6        = 41     // IPPROTO_IPV6 layer flags
+    SOL_RAW         = 255    // IPPROTO_RAW layer flags
+}
+
+
+#[cfg(os="linux")]
+enum SocketOption {
+    // Boolean Status Flags (Usually take int 0 or 1)
+    SO_DEBUG        = 1      // Enable debugging info recording
+    SO_REUSEADDR    = 2      // Allow immediate reuse of local addresses
+    SO_KEEPALIVE    = 9      // Enable periodic keep-alive transmissions
+    SO_DONTROUTE    = 5      // Bypass standard routing, send directly to interface
+    SO_BROADCAST    = 6      // Allow transmission of broadcast messages
+    SO_OOBINLINE    = 10     // Place out-of-band (urgent) data directly in-stream
+    SO_REUSEPORT    = 15     // Allow multiple sockets to bind to exactly the same port
+
+    // Data Buffer Configurations (Usually take int sizes)
+    SO_SNDBUF       = 7      // Set total buffer size limit for output/send
+    SO_RCVBUF       = 8      // Set total buffer size limit for input/receive
+    SO_SNDBUFFORCE  = 32     // Override hard limits to set send buffer size (Root only)
+    SO_RCVBUFFORCE  = 33     // Override hard limits to set receive buffer size (Root only)
+
+    // Timeout Configurations (Usually take struct timeval)
+    SO_SNDTIMEO     = 21     // Set timeout threshold for output/send operations
+    SO_RCVTIMEO     = 20     // Set timeout threshold for input/receive operations
+
+    // Advanced Socket Behaviors
+    SO_LINGER       = 13     // Linger on close if data is still present (struct linger)
+    SO_PRIORITY     = 12     // Set protocol-defined priority for all packets on socket
+    SO_RCVLOWAT     = 18     // Set minimum input bytes to process before waking recv
+    SO_SNDLOWAT     = 19     // Set minimum output bytes to process before waking send
+    SO_PASSCRED     = 16     // Enable receiving of local process security credentials
+    SO_PEERCRED     = 17     // Retrieve active credentials of the connected remote peer
+
+    // Socket Status Queries (Read-only flags via getsockopt)
+    SO_TYPE         = 3      // Fetch the explicit socket type (e.g., SOCK_STREAM)
+    SO_ERROR        = 4      // Fetch and clear the pending asynchronous socket error
+    SO_ACCEPTCONN   = 30     // Query if socket has been marked operational via listen()
+    SO_PROTOCOL     = 38     // Fetch the explicit protocol value mapped to the socket
+    SO_DOMAIN       = 39     // Fetch the explicit address family domain of the socket
+
+    // Linux-Specific Extended Options
+    SO_NO_CHECK     = 11     // Disable checksum verification for UDP packets
+    SO_BINDTODEVICE = 25     // Bind socket directly to physical interface (e.g., "eth0")
+    SO_ATTACH_FILTER= 26     // Link a classic Berkeley Packet Filter (BPF) to socket
+    SO_DETACH_FILTER= 27     // Unlink an active BPF filter from the socket
+    SO_PEERNAME     = 28     // Fetch remote address name (Alternative hook format)
+    SO_TIMESTAMP    = 29     // Receive packet generation timestamps with input data
+    SO_MARK         = 36     // Mark every packet passing through socket with netfilter ID
+    SO_RXQ_OVFL     = 40     // Retrieve skipped packet drop counts caused by ring overflow
+    SO_WIFI_STATUS  = 41     // Retrieve structural Wi-Fi frame transmission metadata
+    SO_PEEK_OFF     = 42     // Configure parsing seek offset for packet peek queries
+    SO_NOFCS        = 43     // Drop Frame Check Sequence validation loops on frames
+    SO_LOCK_FILTER  = 44     // Freeze filter structures against modification flags
+    SO_SELECT_ERR_QUEUE = 45 // Direct select loops to track error state conditions
+    SO_BUSY_POLL    = 46     // Set low-latency busy polling threshold in microseconds
+    SO_MAX_PACING_RATE = 47  // Limit maximum pacing rate (bytes per second) for socket
+    SO_BPF_EXTENSIONS = 48   // Query kernel for supported socket BPF extension codes
+    SO_INCOMING_CPU = 49     // Fetch or hint the designated CPU core handling socket RX
+}
+
+
+#[cfg(os="linux")]
+type SOCKET = i32
+
+
+// fcntl commands
+#[cfg(os="linux")]
+enum FcntlCommand{
+    F_DUPFD          = 0
+    F_GETFD          = 1
+    F_SETFD          = 2
+    F_GETFL          = 3
+    F_SETFL          = 4
+    F_GETLK          = 5
+    F_SETLK          = 6
+    F_SETLKW         = 7
+    F_SETOWN         = 8
+    F_GETOWN         = 9
+    F_DUPFD_CLOEXEC  = 1030
+}
+
+// Argument for F_GETFD / F_SETFD
+#[cfg(os="linux")]
+enum FdFlags{
+    FD_CLOEXEC       = 1
+}
+
+// File status flags for F_GETFL / F_SETFL (x86 / x86-64 / arm64 values)
+#[cfg(os="linux")]
+enum FileFlags{
+    O_RDONLY         = 0x0
+    O_WRONLY         = 0x1
+    O_RDWR           = 0x2
+    O_ACCMODE        = 0x3
+    O_APPEND         = 0x400
+    O_NONBLOCK       = 0x800
+    O_CLOEXEC        = 0x80000
+}
+
+// OR-able into the type of socket() or the flags of accept4()
+#[cfg(os="linux")]
+enum SocketFlags{
+    SOCK_NONBLOCK    = 0x800
+    SOCK_CLOEXEC     = 0x80000
+}
+
+
+// flags for send()
+#[cfg(os="linux")]
+enum MessageFlags{
+    MSG_NOSIGNAL     = 0x4000    // return EPIPE instead of killing the process with SIGPIPE
+}
+
+
+
+#[cfg(os="linux")]
+foreign "C"{
+    fn socket(i32 domain,i32 socketType,i32 protocol)->i32
+
+    fn bind(SOCKET fd,Sockaddr *addr,i32 addrlen)->i32
+
+    fn connect(SOCKET fd,Sockaddr *addr,i32 addrlen)->i32
+
+    fn listen(SOCKET fd,i32 backlog)->i32
+
+    fn accept(SOCKET fd,Sockaddr *addr,i32 *addrlen)->i32
+
+    fn accept4(SOCKET fd,Sockaddr *addr,i32 *addrlen,i32 flags)->i32
+
+    fn recv(SOCKET fd,void *buf,u64 buflen,i32 flags)->i64
+
+    fn send(SOCKET fd,void *buf,u64 buflen,i32 flags)->i64
+
+    fn recvfrom(SOCKET fd,void *buf,u64 buflen,i32 flags,Sockaddr *addr,i32 *addrlen)->i64
+
+    fn sendto(SOCKET fd,void *buf,u64 buflen,i32 flags,Sockaddr *addr,i32 addrlen)->i64
+
+    fn shutdown(SOCKET fd,i32 how)->i32
+
+    fn close(SOCKET fd)->i32
+
+    fn getsockopt(SOCKET fd,i32 level,i32 optname,void *optval,i32 *optlen)->i32
+
+    fn setsockopt(SOCKET fd,i32 level,i32 optname,void *optval,i32 optlen)->i32
+
+    fn getsockname(SOCKET fd,Sockaddr *addr,i32 *addrlen)->i32
+
+    fn getpeername(SOCKET fd,Sockaddr *addr,i32 *addrlen)->i32
+
+    fn getaddrinfo(i8 *host,i8 *service,Addrinfo *hints,Addrinfo **result)->i32
+
+    fn freeaddrinfo(Addrinfo *result)->void
+
+    fn getnameinfo(Sockaddr *addr,i32 addrlen,i8 *host,i32 hostlen,i8 *service,i32 servicelen,i32 flags)->i32
+
+    fn htons(u16 number)->u16
+
+    fn htonl(u32 number)->u32
+
+    fn ntohs(u16 number)->u16
+
+    fn ntohl(u32 number)->u32
+
+    fn puts(str message)->i32
+
+    fn strerror(i32 errnum)->str
+
+    fn fcntl(i32 fd,i32 cmd,i32 arg)->i32
+}
+
+
+
+
+#[cfg(os="linux")]
+fn linux_socket(i32 domain,i32 socketType,i32 protocol)->Result<SOCKET,str>{
+    i64 result = socket(domain,socketType,protocol)
+
+    if result < 0{
+        return .Err("Socket Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_bind(SOCKET fd,Sockaddr *addr,i32 addrlen)->Result<i32,str>{
+    i64 result = bind(fd,addr,addrlen)
+
+    if result < 0{
+        return .Err("Bind Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_connect(SOCKET fd,Sockaddr *addr,i32 addrlen)->Result<i32,str>{
+    i64 result = connect(fd,addr,addrlen)
+
+    if result < 0{
+        return .Err("Connect Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_listen(SOCKET fd,i32 backlog)->Result<i32,str>{
+    i64 result = listen(fd,backlog)
+
+    if result < 0{
+        return .Err("Listen Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_accept(SOCKET fd,Sockaddr *addr,i32 *addrlen)->Result<SOCKET,str>{
+    i64 result = accept(fd,addr,addrlen)
+
+    if result < 0{
+        return .Err("Accept Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_accept4(SOCKET fd,Sockaddr *addr,i32 *addrlen,i32 flags)->Result<SOCKET,str>{
+    i64 result = accept4(fd,addr,addrlen,flags)
+
+
+    while (result < 0) and (get_errno() == Errno::EINTR){
+        result = accept(fd,addr,addrlen)
+    }
+
+
+    if result < 0{
+        if get_errno() == Errno::EAGAIN{
+            return .Err("Would Block")
+        }
+
+        return .Err("Accept4 Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_recv(SOCKET fd,void *buf,u64 buflen,i32 flags)->Result<i32,str>{
+    i64 result = recv(fd,buf,buflen,flags)
+
+    while (result < 0) and (get_errno() == Errno::EINTR){
+        result = recv(fd,buf,buflen,flags)
+    }
+
+    if result < 0{
+        if get_errno() == Errno::EAGAIN{
+            return .Err("Would Block")
+        }
+
+        return .Err("Recv Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_send(SOCKET fd,void *buf,u64 buflen,i32 flags)->Result<i32,str>{    
+    i32 sendFlags = flags | (MessageFlags::MSG_NOSIGNAL as i32)
+    i64 result    = send(fd,buf,buflen,sendFlags)
+
+    while (result < 0) and (get_errno() == Errno::EINTR){
+        result = send(fd,buf,buflen,sendFlags)
+    }
+
+    if result < 0{
+        if get_errno() == Errno::EAGAIN{
+            return .Err("Would Block")
+        }
+
+        str errorMessage// = strerror(errno::Errno())
+        return .Err("Send Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_recvfrom(SOCKET fd,void *buf,u64 buflen,i32 flags,Sockaddr *addr,i32 *addrlen)->Result<i32,str>{
+    i64 result = recvfrom(fd,buf,buflen,flags,addr,addrlen)
+
+    if result < 0{
+        return .Err("RecvFrom Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_sendto(SOCKET fd,void *buf,u64 buflen,i32 flags,Sockaddr *addr,i32 addrlen)->Result<i32,str>{
+    i64 result = sendto(fd,buf,buflen,flags,addr,addrlen)
+
+    if result < 0{
+        return .Err("Sendto Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_shutdown(SOCKET fd,i32 how)->Result<i32,str>{
+    i64 result = shutdown(fd,how)
+
+    if result < 0{
+        return .Err("Shutdown Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_close(SOCKET fd)->Result<i32,str>{
+    i64 result = close(fd)
+
+    if result < 0{
+        return .Err("Close Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_getsockopt(SOCKET fd,i32 level,i32 optname,void *optval,i32 *optlen)->Result<i32,str>{
+    i64 result = getsockopt(fd,level,optname,optval,optlen)
+
+    if result < 0{
+        return .Err("Getsockopt Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_setsockopt(SOCKET fd,i32 level,i32 optname,void *optval,i32 optlen)->Result<i32,str>{
+    i64 result = setsockopt(fd,level,optname,optval,optlen)
+
+    if result < 0{
+        return .Err("Setsockopt Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_getsockname(SOCKET fd,Sockaddr *addr,i32 *addrlen)->Result<i32,str>{
+    i64 result = getsockname(fd,addr,addrlen)
+
+    if result < 0{
+        return .Err("Getsockname Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_getpeername(SOCKET fd,Sockaddr *addr,i32 *addrlen)->Result<i32,str>{
+    i64 result = getpeername(fd,addr,addrlen)
+
+    if result < 0{
+        return .Err("Getpeername Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_getaddrinfo(i8 *host,i8 *service,Addrinfo *hints,Addrinfo **res)->Result<i32,str>{
+    i64 result = getaddrinfo(host,service,hints,res)
+
+    if result != 0{
+        return .Err("Getadrinfo Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_freeaddrinfo(Addrinfo *res)->Result<i32,str>{
+    freeaddrinfo(res)
+    return .Ok(0)
+}
+
+#[cfg(os="linux")]
+fn linux_getnameinfo(Sockaddr *addr,i32 addrlen,i8 *host,i32 hostlen,i8 *service,i32 servicelen,i32 flags)->Result<i32,str>{
+    i64 result = getnameinfo(addr,addrlen,host,hostlen,service,servicelen,flags)
+
+    if result < 0{
+        return .Err("Getnameinfo Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_htons(u16 number)->u16{
+    return htons(number)
+}
+
+#[cfg(os="linux")]
+fn linux_htonl(u32 number)->u32{
+    return htonl(number)
+}
+
+#[cfg(os="linux")]
+fn linux_ntohs(u16 number)->u16{
+    return ntohs(number)
+}
+
+#[cfg(os="linux")]
+fn linux_ntohl(u32 number)->u32{
+    return ntohl(number)
+}
+
+
+#[cfg(os="linux")]
+fn linux_fcntl(SOCKET fd,i32 cmd,i32 arg)->Result<i32,str>{
+    i32 result = fcntl(fd,cmd,arg)
+
+    if result < 0{
+        return .Err("Fcntl Failed")
+    }
+
+    return .Ok(result)
+}
+
+#[cfg(os="linux")]
+fn linux_set_non_blocking(SOCKET fd,bool enable)->Result<i32,str>{
+    Result<i32,str> result = linux_fcntl(fd,FcntlCommand::F_GETFL as i32,0)
+
+    if result is .Ok(flags){
+        i32 nonblock = FileFlags::O_NONBLOCK as i32
+        
+        /// keep the flags F_GETFL returned
+        if enable{
+            flags = flags | nonblock
+        }
+        else{
+            flags = flags & ~nonblock
+        }
+
+        return linux_fcntl(fd,FcntlCommand::F_SETFL as i32,flags)
+    }
+
+    return result
+}
+
+
+

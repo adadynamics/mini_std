@@ -1,0 +1,984 @@
+use option::Option
+use result::Result
+
+use linux::file::Iovec
+
+
+
+type int         = i32
+type uint        = u32
+type long        = i64
+type ulong       = u64
+type size_t      = u64
+type ssize_t     = i64
+type gid_t       = i32
+type uid_t       = i32
+type pid_t       = i32
+type id_t        = i32
+type rlim_t      = u32
+type clock_t     = i64
+type time_t      = i32
+type suseconds_t = i32
+
+struct Rlimit{
+    rlim_t rlim_cur  // Soft Limit
+    rlim_t rlim_max  // Hard Limit
+}
+
+
+struct Timeval{
+    time_t tv_sec       // Seconds
+    suseconds_t tv_usec // Microseconds
+}
+
+
+struct Rusage{
+    Timeval ru_utime   // User CPU time used
+    Timeval ru_stime   // System CPU time used
+    long ru_maxrss     // Maximum resident set size
+    long ru_ixrss      // Integral shared memory size
+    long ru_idrss      // Integral unshared data size
+    long ru_isrss      // Integral unshared stack size
+    long ru_minflt     // Page reclaims (soft page faults)
+    long ru_majflt     // Page faults (hard page faults)
+    long ru_nswap      // Swaps
+    long ru_inblock    // Block input operations
+    long ru_outblock   // Block output operations
+    long ru_msgsnd     // IPC messages sent
+    long ru_msgrcv     // IPC messages received
+    long ru_nsignals   // Signals received
+    long ru_nvcsw      // Voluntary context switches
+    long ru_nivcsw     // Involuntary context switches
+}
+
+struct Tms{
+    clock_t tms_utime  // User Time
+    clock_t tms_stime  // System Time
+    clock_t tms_cutime // User Time of children
+    clock_t tms_cstime // System TIme of children
+}
+
+
+
+#[cfg(os="linux")]
+foreign "C"{
+    fn execve(str pathname, char **argv,char **envp)->int
+
+    fn execveat(int dirfd,str pathname, char **argv,char **envp,int flags)->int
+
+    fn exit(int status)
+
+    fn exit_group(int status)->int
+
+    fn fork()->int
+
+    fn vfork()->int
+
+    fn getcpu(uint *cpu,uint *node)->int
+
+    fn getegid()->int
+
+    fn geteuid()->int
+
+    fn getgid()->int
+
+    fn getgroups(int size,gid_t *list)->int
+
+    fn getpgid(pid_t pid)->int
+
+    fn getpgrp()->int
+
+    fn getpid()->int
+
+    fn getppid()->int
+
+    fn getpriority(int which,id_t who)->int
+
+    fn getresgid(gid_t *rgid,gid_t *egid,gid_t *sgid)->int
+
+    fn getresuid(uid_t *ruid,uid_t *euid,uid_t *suid)->int
+    
+    fn getrlimit(int resource,Rlimit *rlim)->int
+
+    fn getrusage(int who,Rusage *usage)->int
+
+    fn getsid(pid_t pid)->int
+
+    fn gettid()->int
+
+    fn getuid()->int
+
+    fn kill(pid_t pid,int sig)->int
+
+    fn pidfd_getfd(int pidfd,int targetfd,uint flags)->int
+
+    fn pidfd_open(pid_t pid,uint flags)->int
+
+    fn prctl(int op,ulong arg2,ulong arg3,ulong arg4, ulong arg5)->int
+
+    fn prlimit(pid_t pid, int resource,Rlimit *new_limit,Rlimit *old_limit)->int
+
+    fn process_madvise(int pidfd,Iovec *iovec,size_t n,int advice,uint flags)->int
+
+    fn process_vm_readv(pid_t pid,Iovec *local_iov,ulong liovcnt,Iovec *remote_iov,ulong riovcnt,ulong flags)->i64
+
+    fn process_vm_writev(pid_t pid,Iovec *local_iov,ulong liovcnt,Iovec *remote_iov,ulong riovcnt,ulong flags)->i64
+
+    fn setgid(gid_t gid)->int
+
+    fn setgroups(size_t size,gid_t *list)->int
+
+    fn initgroups(str user,gid_t group)->int
+
+    fn setns(int fd,int nstype)->int
+
+    fn setpgid(pid_t pid, pid_t pgid)->int
+
+    fn setpriority(int which,id_t who, int prio)->int
+
+    fn setregid(gid_t rgid, gid_t egid)->int
+
+    fn setresgid(gid_t rgid,gid_t egid,gid_t sgid)->int
+
+    fn setresuid(uid_t ruid,uid_t euid,uid_t suid)->int
+
+    fn setreuid(uid_t ruid,uid_t euid)->int
+
+    fn setrlimit(int resource,Rlimit *rlim)->int
+
+    fn setsid()->int
+
+    fn set_tid_address(int *tidptr)->int
+
+    fn setuid(uid_t uid)->int
+
+    fn seteuid(uid_t uid)->int
+
+    fn setegid(gid_t gid)->int
+
+    fn tgkill(pid_t tgid,pid_t tid,int sig)->int
+
+    fn unshare(int flags)->int
+
+    fn wait(int *status)->int
+
+    fn waitpid(pid_t pid,int *status,int options)->int
+
+    fn wait4(pid_t pid,int *wstatus,int options,Rusage *rusage)->int
+
+    fn wait3(int *wstatus,int options,Rusage *rusage)->int
+
+    fn modify_ldt(int func,void *ptr,ulong bytecount)->int
+
+    fn seccomp(uint operation,uint flags,void *args)->int
+
+    fn kcmp(pid_t pid1,pid_t pid2,int _type,ulong idx1,ulong idx2)->int
+
+    fn getenv(str name)->str 
+
+    fn setenv(str name,str value,int overwrite)->int
+
+    fn unsetenv(str name)->int
+
+    fn clearenv()->int
+
+    fn times(Tms *buf)->int
+
+    fn acct(str acctfile)->int
+
+}
+
+
+
+
+#[cfg(os="linux")]
+fn linux_execve(str pathname,str *argv,str *envp)->Result<i32,str>{
+    i64 result = execve(pathname,argv,envp)
+
+    if result < 0{
+        return .Err("Execve Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_execveat(int dirfd,str pathname,str *argv,str *envp,int flags)->Result<i32,str>{
+    i64 result = execveat(dirfd,pathname,argv,envp,flags)
+
+    if result < 0{
+        return .Err("Execveat Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+// libc doesn't provide a wrapper for it
+#[cfg(os="linux")]
+fn linux_exit_group(int status)->Result<i32,str>{
+    i64 result //= exit_group(status)
+
+    if result < 0{
+        return .Err("ExitGroup Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_exit(int status)->Result<i32,str>{
+    exit(status)
+
+    return .Ok(0)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_fork()->Result<i32,str>{
+    i64 result = fork()
+
+    if result < 0{
+        return .Err("Fork Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_vfork()->Result<i32,str>{
+    i64 result = vfork()
+
+    if result < 0{
+        return .Err("Vfork Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getcpu(uint *cpu,uint *node)->Result<i32,str>{
+    i64 result = getcpu(cpu,node)
+
+    if result < 0{
+        return .Err("Getcpu Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_getegid()->Result<i32,str>{
+    i64 result = getegid()
+
+    if result < 0{
+        return .Err("Getegid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_geteuid()->Result<i32,str>{
+    i64 result = geteuid()
+
+    if result < 0{
+        return .Err("Geteuid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_getgid()->Result<i32,str>{
+    i64 result = getgid()
+
+    if result < 0{
+        return .Err("Getgid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getgroups(int size,gid_t *list)->Result<i32,str>{
+    i64 result = getgroups(size,list)
+
+    if result < 0{
+        return .Err("Getgroups Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getpgid(pid_t pid)->Result<i32,str>{
+    i64 result = getpgid(pid)
+
+    if result < 0{
+        return .Err("Getpgid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_getpgrp()->Result<i32,str>{
+    i64 result = getpgrp()
+
+    if result < 0{
+        return .Err("Getpgrp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getpid()->Result<i32,str>{
+    i64 result = getpid()
+
+    if result < 0{
+        return .Err("Getpid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_getppid()->Result<i32,str>{
+    i64 result = getppid()
+
+    if result < 0{
+        return .Err("Getppid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getpriority(int which,id_t who)->Result<i32,str>{
+    i64 result = getpriority(which,who)
+
+    if result < 0{
+        return .Err("Getpriority Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getresgid(gid_t *rgid,gid_t *egid,gid_t *sgid)->Result<i32,str>{
+    i64 result = getresgid(rgid,egid,sgid)
+
+    if result < 0{
+        return .Err("Getresgid Failed")
+    }
+    
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getresuid(uid_t *ruid,uid_t *euid,uid_t *suid)->Result<i32,str>{
+    i64 result = getresuid(ruid,euid,suid)
+
+    if result < 0{
+        return .Err("Getresuid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getrlimit(int resource,Rlimit *rlim)->Result<i32,str>{
+    i64 result = getrlimit(resource,rlim)
+
+    if result < 0{
+        return .Err("Getrlimit Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getrusage(int who,Rusage *usage)->Result<i32,str>{
+    i64 result = getrusage(who,usage)
+
+    if result < 0{
+        return .Err("Getrusage Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getsid(pid_t pid)->Result<i32,str>{
+    i64 result = getsid(pid)
+
+    if result < 0{
+        return .Err("Getsid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_gettid()->Result<i32,str>{
+    i64 result = gettid()
+
+    if result < 0{
+        return .Err("Gettid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getuid()->Result<i32,str>{
+    i64 result = getuid()
+
+    if result < 0{
+        return .Err("Getuid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_kill(pid_t pid,int sig)->Result<i32,str>{
+    i64 result = kill(pid,sig)
+
+    if result < 0{
+        return .Err("Kill Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pidfd_getfd(int pidfd,int targetfd,uint flags)->Result<i32,str>{
+    i64 result = pidfd_getfd(pidfd,targetfd,flags)
+
+    if result < 0{
+        return .Err("PidfdGetfd Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_pidfd_open(pid_t pid,uint flags)->Result<i32,str>{
+    i64 result = pidfd_open(pid,flags)
+
+    if result < 0{
+        return .Err("PidfdOpen Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_prctl(int op,ulong arg2,ulong arg3,ulong arg4,ulong arg5)->Result<i32,str>{
+    i64 result = prctl(op,arg2,arg3,arg4,arg5)
+
+    if result < 0{
+        return .Err("Prctl Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_prlimit(pid_t pid,int resource,Rlimit *new_limit,Rlimit *old_limit)->Result<i32,str>{
+    i64 result = prlimit(pid,resource,new_limit,old_limit)
+
+    if result < 0{
+        return .Err("Prlimit Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_process_madvise(int pidfd,Iovec *iovec,size_t n,int advice,uint flags)->Result<i32,str>{
+    i64 result = process_madvise(pidfd,iovec,n,advice,flags)
+
+    if result < 0{
+        return .Err("ProcessMadvise Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setgid(gid_t gid)->Result<i32,str>{
+    i64 result = setgid(gid)
+
+    if result < 0{
+        return .Err("Setgid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setgroups(size_t size,gid_t *list)->Result<i32,str>{
+    i64 result = setgroups(size,list)
+
+    if result < 0{
+        return .Err("Setgroups Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_initgroups(str user,gid_t group)->Result<i32,str>{
+    i64 result = initgroups(user,group)
+
+    if result < 0{
+        return .Err("Initgroups Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setns(int fd,int nstype)->Result<i32,str>{
+    i64 result = setns(fd,nstype)
+
+    if result < 0{
+        return .Err("Setns Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setpgid(pid_t pid,pid_t pgid)->Result<i32,str>{
+    i64 result = setpgid(pid,pgid)
+
+    if result < 0{
+        return .Err("Setpgid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setpriority(int which,id_t who,int prio)->Result<i32,str>{
+    i64 result = setpriority(which,who,prio)
+
+    if result < 0{
+        return .Err("Setpriority Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setregid(gid_t rgid,gid_t egid)->Result<i32,str>{
+    i64 result = setregid(rgid,egid)
+
+    if result < 0{
+        return .Err("Setregid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setresgid(gid_t rgid,gid_t egid,gid_t sgid)->Result<i32,str>{
+    i64 result = setresgid(rgid,egid,sgid)
+
+    if result < 0{
+        return .Err("Setresgid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setresuid(uid_t ruid,uid_t euid,uid_t suid)->Result<i32,str>{
+    i64 result = setresuid(ruid,euid,suid)
+
+    if result < 0{
+        return .Err("Setresuid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setreuid(uid_t ruid,uid_t euid)->Result<i32,str>{
+    i64 result = setreuid(ruid,euid)
+
+    if result < 0{
+        return .Err("Setreuid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setrlimit(int resource,Rlimit *rlim)->Result<i32,str>{
+    i64 result = setrlimit(resource,rlim)
+
+    if result < 0{
+        return .Err("Setrlimit Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setsid()->Result<i32,str>{
+    i64 result = setsid()
+
+    if result < 0{
+        return .Err("Setsid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+// libc doesn't provide a wrapper for it
+#[cfg(os="linux")]
+fn linux_set_tid_address(int *tidptr)->Result<i32,str>{
+    i64 result //= set_tid_address(tidptr)
+
+    if result < 0{
+        return .Err("SetTidAddress Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_setuid(uid_t uid)->Result<i32,str>{
+    i64 result = setuid(uid)
+
+    if result < 0{
+        return .Err("Setuid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_seteuid(uid_t uid)->Result<i32,str>{
+    i64 result = seteuid(uid)
+
+    if result < 0{
+        return .Err("Seteuid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_setegid(gid_t gid)->Result<i32,str>{
+    i64 result = setegid(gid)
+
+    if result < 0{
+        return .Err("Setegid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_tgkill(pid_t tgid,pid_t tid,int sig)->Result<i32,str>{
+    i64 result = tgkill(tgid,tid,sig)
+
+    if result < 0{
+        return .Err("Tgkill Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_unshare(int flags)->Result<i32,str>{
+    i64 result = unshare(flags)
+
+    if result < 0{
+        return .Err("Unshare Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_process_vm_readv(pid_t pid,Iovec *local_iov,ulong liovcnt,Iovec *remote_iov,ulong riovcnt,ulong flags)->Result<i32,str>{
+    i64 result = process_vm_readv(pid,local_iov,liovcnt,remote_iov,riovcnt,flags)
+
+    if result < 0{
+        return .Err("ProcessVmReadv Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_process_vm_writev(pid_t pid,Iovec *local_iov,ulong liovcnt,Iovec *remote_iov,ulong riovcnt,ulong flags)->Result<i32,str>{
+    i64 result = process_vm_writev(pid,local_iov,liovcnt,remote_iov,riovcnt,flags)
+
+    if result < 0{
+        return .Err("ProcessVmWritev Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_wait(int *status)->Result<i32,str>{
+    i64 result = wait(status)
+
+    if result < 0{
+        return .Err("Wait Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_waitpid(pid_t pid,int *status,int options)->Result<i32,str>{
+    i64 result = waitpid(pid,status,options)
+
+    if result < 0{
+        return .Err("Waitpid Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_wait4(pid_t pid,int *wstatus,int options,Rusage *rusage)->Result<i32,str>{
+    i64 result = wait4(pid,wstatus,options,rusage)
+
+    if result < 0{
+        return .Err("Wait4 Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_wait3(int *wstatus,int options,Rusage *rusage)->Result<i32,str>{
+    i64 result = wait3(wstatus,options,rusage)
+
+    if result < 0{
+        return .Err("Wait3 Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_modify_ldt(int func,void *ptr,ulong bytecount)->Result<i32,str>{
+    i64 result = modify_ldt(func,ptr,bytecount)
+
+    if result < 0{
+        return .Err("ModifyLdt Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+// libc doesn't provide a wrapper
+#[cfg(os="linux")]
+fn linux_seccomp(uint operation,uint flags,void *args)->Result<i32,str>{
+    i64 result //= seccomp(operation,flags,args)
+
+    if result < 0{
+        return .Err("Seccomp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+// libc doesn't provide a wrapper
+#[cfg(os="linux")]
+fn linux_kcmp(pid_t pid1,pid_t pid2,int _type,ulong idx1,ulong idx2)->Result<i32,str>{
+    i64 result //= kcmp(pid1,pid2,_type,idx1,idx2)
+
+    if result < 0{
+        return .Err("Kcmp Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_getenv(str name)->Result<i32,str>{
+    str result = getenv(name)
+
+    return .Err(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_setenv(str name,str value,int overwrite)->Result<i32,str>{
+    i64 result = setenv(name,value,overwrite)
+
+    if result < 0{
+        return .Err("Setenv Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_unsetenv(str name)->Result<i32,str>{
+    i64 result = unsetenv(name)
+
+    if result < 0{
+        return .Err("Unsetenv Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_clearenv()->Result<i32,str>{
+    i64 result = clearenv()
+
+    if result < 0{
+        return .Err("Clearenv Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+#[cfg(os="linux")]
+fn linux_times(Tms *buf)->Result<i32,str>{
+    i64 result = times(buf)
+
+    if result < 0{
+        return .Err("Times Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+#[cfg(os="linux")]
+fn linux_acct(str acctfile)->Result<i32,str>{
+    i64 result = acct(acctfile)
+
+    if result < 0{
+        return .Err("Acct Failed")
+    }
+
+    return .Ok(result)
+}
+
+
+
+
+
