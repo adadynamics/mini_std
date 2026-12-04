@@ -1,5 +1,5 @@
 [package]
-name = "mini_std"
+name    = "std"
 version = "0.1.0"
 #[package]
 
@@ -8,7 +8,7 @@ DEBUG = false
 #[defines]
 
 [build]
-name    = "mini_std"
+name    = "std"
 target  = "x86_64-linux-gnuc"
 profile = "c4"
 input   = "src/lib.c4"
